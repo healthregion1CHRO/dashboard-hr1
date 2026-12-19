@@ -255,6 +255,30 @@
 @media (max-width:1150px){.hx-hstats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:860px){.hx{grid-template-columns:1fr}.hx-side{flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px;min-height:0;gap:10px}.hx-nav.hx-tabs{flex-direction:row;overflow-x:auto;flex-wrap:nowrap;max-width:100%}.hx-nav button{padding:8px 10px;white-space:nowrap}.hx-side-foot{margin:0}}
 @media (max-width:560px){.hx-hstats{grid-template-columns:1fr}}
+
+#card-map .mp-head{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-start;justify-content:space-between;margin-bottom:6px}
+.mp-ctl .hx-seg button,.mp-ctl .hx-pill{white-space:nowrap}.mp-ctl .hx-seg{flex-wrap:wrap}
+@media (max-width:860px){.mp-map{min-height:0!important}}
+.mp-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.mp-ctl .hx-pill select{max-width:16rem;font-weight:600}
+.mp-body{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+.mp-map{position:relative;min-height:460px}
+.mp-map path.pv{stroke:var(--card);stroke-width:2;cursor:pointer;transition:opacity .2s}
+.mp-map path.pv:hover{stroke:var(--ink);stroke-width:2.5}
+.mp-map path.pv.on{stroke:var(--ink);stroke-width:3}
+.mp-map text{pointer-events:none;paint-order:stroke;stroke:rgba(255,255,255,.85);stroke-width:3px;stroke-linejoin:round}
+.hx[data-theme=dark] .mp-map text{stroke:rgba(20,14,10,.8)}
+.mp-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.mp-sum .m{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.mp-sum .m .t{font-size:11.5px;color:var(--mut)}.mp-sum .m .v{font-size:22px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.25}
+.mp-sum .m .v small{font-size:11.5px;font-weight:600;color:var(--mut);margin-left:4px}
+.mp-sum .scope{grid-column:1/-1;font-size:13px;font-weight:700;color:var(--ink);display:flex;justify-content:space-between;align-items:center}
+.mp-sum .scope button{all:unset;cursor:pointer;font-size:11.5px;font-weight:500;color:#B5532E}
+.mp-h3{font-size:13px;font-weight:700;color:var(--ink2);margin:4px 0 6px}
+.mp-lg{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--mut);position:absolute;left:4px;bottom:2px}.mp-lg i{width:130px;height:8px;border-radius:99px}
+#ch-map .mp-back{all:unset;cursor:pointer;position:absolute;left:4px;top:2px;z-index:2;font-size:12.5px;font-weight:600;color:#B5532E;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:6px 12px}.mp-lg .mp-note{margin-left:4px}
+#mu-tb td.num{text-align:right;font-variant-numeric:tabular-nums}#mu-tb td small{color:var(--mut)}
+@media (max-width:860px){.hx{grid-template-columns:minmax(0,1fr)!important}.hx-side,.hx-main{min-width:0}.hx-side .hx-nav.hx-tabs{min-width:0;width:100%}.hx-brand{min-width:0}}
+@media (max-width:900px){.mp-body{grid-template-columns:1fr}.mp-map{min-height:380px}}
 </style>
 <div class="hx" id="hx" data-theme="light">
 <aside class="hx-side">
@@ -265,6 +289,7 @@
         <button role="tab" data-tab="units" id="tab-units"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4"/></svg><span>หน่วยงาน/บุคลากร</span></button>
         <button role="tab" data-tab="lines" id="tab-lines"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span>สายงาน</span></button>
         <button role="tab" data-tab="doctors" id="tab-doctors"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v6a6 6 0 0 0 12 0V3"/><path d="M12 15v2a4 4 0 0 0 8 0v-3"/><circle cx="20" cy="12" r="2"/></svg><span>แพทย์เฉพาะทาง</span></button>
+        <button role="tab" data-tab="map" id="tab-map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>แผนที่จังหวัด</span></button>
         <button role="tab" data-tab="retire" id="tab-retire"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>เกษียณ</span></button>
       </nav>
   <div class="hx-side-foot"><div class="hx-theme" role="group" aria-label="ธีม"><button data-theme="light" title="สว่าง">☀️ สว่าง</button><button data-theme="dark" title="มืด">🌙 มืด</button></div></div>
@@ -352,6 +377,14 @@
         <p class="n" id="docunits-n">คลิกสาขาในตารางด้านบนเพื่อดูรายชื่อหน่วยงานและจำนวนแพทย์</p>
         <div class="hx-ch" id="doc-units" data-source="doc_units" style="min-height:120px"></div>
       </section>
+      <section class="hx-card w12" id="card-map" data-tabs="map">
+        <div class="mp-head"><div><h2 id="mp-h">แผนที่สายงานรายจังหวัด</h2><p class="n" id="mp-n">เลือกสายงานและตัวชี้วัด · คลิกจังหวัดเพื่อดูรายหน่วยงาน</p></div>
+          <div class="mp-ctl"><label class="hx-pill">สายงาน <select id="mp-line" aria-label="สายงาน"></select></label>
+          <div class="hx-seg" id="mp-met" role="group" aria-label="ตัวชี้วัด"><button data-m="filled">ผู้ครอง</button><button data-m="vacant">ตำแหน่งว่าง</button><button data-m="rate">อัตราว่าง</button><button data-m="retire5">เกษียณ 5 ปี</button></div></div></div>
+        <div class="mp-body"><div class="mp-map" id="ch-map" data-source="line_sum mapgeo"></div>
+          <div class="mp-side"><div class="mp-sum" id="mp-sum"></div><h3 class="mp-h3" id="mp-rank-h">เทียบ 8 จังหวัด</h3><div id="mp-rank"></div></div></div>
+      </section>
+      <section class="hx-card w12" id="card-mapunits" data-tabs="map"><h2 id="mu-h">หน่วยงานในจังหวัด</h2><p class="n" id="mu-n">คลิกจังหวัดบนแผนที่เพื่อเลือก</p><div class="hx-tw" style="max-height:440px"><table id="mu-tb" data-source="line_units"><thead><tr><th>หน่วยงาน</th><th>ประเภท</th><th style="text-align:right">ผู้ครอง</th><th style="text-align:right">ว่าง (จ.18)</th><th style="text-align:right">ลาศึกษา</th><th style="text-align:right">ไม่ตรง จ.18</th></tr></thead><tbody></tbody></table></div></section>
       <section class="hx-card w12" id="card-table" data-tabs="lines retire">
         <h2>รายสายงาน</h2><p class="n">คลิกหัวคอลัมน์เพื่อเรียง</p>
         <input class="hx-search" id="q" type="search" placeholder="ค้นหาสายงาน" aria-label="ค้นหาสายงาน">
@@ -936,6 +969,122 @@ dash.calc('line_delta', {
     swap: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   };
+
+  let MAPGEO = null, AMPGEO = null, AMPOF = null;
+  const loadGeo = () => { if (MAPGEO) return true; const R = rowsOf('mapgeo'); if (!R.length) return false;
+    const fc = (k) => ({ type: 'FeatureCollection', features: R.filter((r) => r.kind === k).map((r) => ({ type: 'Feature', properties: { p: r.p, a: r.a }, geometry: JSON.parse(r.g) })) });
+    MAPGEO = fc('prov'); AMPGEO = fc('amp'); AMPOF = Object.fromEntries(R.filter((r) => r.kind === 'unit').map((r) => [String(r.p), r.a])); return true; };
+  let mapLine = null, mapMet = 'filled', mapAmp = null, mapProvSeen = null;
+  document.querySelectorAll('#mp-met button').forEach((b) => b.addEventListener('click', () => { mapMet = b.dataset.m; draw(); }));
+  document.getElementById('mp-line').addEventListener('change', (e) => { mapLine = e.target.value; draw(); });
+  function drawMap(S, isVac) {
+    if (!visible('ch-map')) return;
+    const box = document.getElementById('ch-map');
+    if (!loadGeo()) { box.replaceChildren(el('div', 'hx-empty', st('mapgeo') === 'loading' ? 'กำลังโหลดแผนที่…' : 'ไม่พบข้อมูลแผนที่')); return; }
+    const ut = S.utype !== ALL, scope = S.province === ALL ? null : S.province;
+    if (mapProvSeen !== S.province) { mapAmp = null; mapProvSeen = S.province; }
+    const src = ut ? 'line_t' : 'line_sum';
+    const pick = (s) => rowsOf(src).filter((r) => r.asof === S.asof && r.src === s && r.ptype === S.ptype && (!ut || r.utype === S.utype));
+    const RA = pick(S.src), RJ = pick('j18');
+    const tot = new Map(); RA.forEach((r) => { if (r.province !== ALL) tot.set(r.line, (tot.get(r.line) || 0) + Number(r.filled)); });
+    RJ.forEach((r) => { if (r.province !== ALL && !tot.has(r.line)) tot.set(r.line, 0); });
+    const lines = [...tot.keys()].sort((a, b) => tot.get(b) - tot.get(a));
+    if (!lines.length) { box.replaceChildren(el('div', 'hx-empty', 'ไม่มีข้อมูลในตัวกรองนี้')); return; }
+    if (!mapLine || !tot.has(mapLine)) mapLine = lines.includes('พยาบาลวิชาชีพ') ? 'พยาบาลวิชาชีพ' : lines[0];
+    const sel = document.getElementById('mp-line');
+    if (sel.dataset.k !== lines.join('|')) { sel.replaceChildren(...lines.map((l) => { const o = el('option', null, l + ' (' + fmt(tot.get(l)) + ')'); o.value = l; return o; })); sel.dataset.k = lines.join('|'); }
+    sel.value = mapLine;
+    document.querySelectorAll('#mp-met button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === mapMet)));
+    // unit-level rows for this line (used for districts and the table)
+    const UT = new Map(rowsOf('units').filter((r) => r.asof === S.asof).map((r) => [String(r.ucode), r]));
+    const LU = (s) => { const m = new Map(); rowsOf('lines_u').forEach((r) => { if (r.asof !== S.asof || r.src !== s || r.line !== mapLine || (S.ptype !== ALL && r.ptype !== S.ptype)) return;
+      const u = UT.get(String(r.ucode)); if (!u || (scope && u.province !== scope) || (ut && u.unit_type !== S.utype)) return;
+      const k = String(r.ucode); if (!m.has(k)) m.set(k, { ucode: k, unit: u.unit, prov: u.province, ut: u.unit_type, amp: AMPOF[k] || null, filled: 0, vacant: 0, leave: 0, cross: 0, retire5: 0 });
+      const o = m.get(k); ['filled', 'vacant', 'leave', 'cross', 'retire5'].forEach((c) => { o[c] += Number(r[c] || 0); }); }); return m; };
+    let A, J, feats, names, unknown = 0;
+    if (!scope) {
+      const by = (R) => new Map(R.filter((r) => r.line === mapLine && r.province !== ALL).map((r) => [r.province, r]));
+      A = by(RA); J = by(RJ); feats = MAPGEO.features.map((f) => ({ f, k: f.properties.p })); names = PROVS;
+    } else {
+      const ua = LU(S.src), uj = LU('j18');
+      const agg = (M) => { const o = new Map(); M.forEach((r) => { if (!r.amp) return; if (!o.has(r.amp)) o.set(r.amp, { filled: 0, vacant: 0, leave: 0, cross: 0, retire5: 0 }); const x = o.get(r.amp); ['filled', 'vacant', 'leave', 'cross', 'retire5'].forEach((c) => { x[c] += r[c]; }); }); return o; };
+      A = agg(ua); J = agg(uj);
+      unknown = new Set([...ua.values(), ...uj.values()].filter((r) => !r.amp && (r.filled || r.vacant)).map((r) => r.ucode)).size;
+      feats = AMPGEO.features.filter((f) => f.properties.p === scope).map((f) => ({ f, k: f.properties.a })); names = feats.map((x) => x.k);
+    }
+    const val = (p) => { const a = A.get(p) || {}, j = J.get(p) || {};
+      if (mapMet === 'filled') return Number(a.filled || 0);
+      if (mapMet === 'vacant') return Number(j.vacant || 0);
+      if (mapMet === 'retire5') return Number(a.retire5 || 0);
+      const pos = Number(j.filled || 0) + Number(j.vacant || 0); return pos ? Number(j.vacant || 0) / pos : null; };
+    const isRate = mapMet === 'rate', ff = (v) => (v === null || v === undefined ? '—' : isRate ? pct(v) : fmt(v));
+    const MET = { filled: isVac ? 'ผู้ครองตำแหน่ง' : 'ผู้ปฏิบัติงานจริง', vacant: 'ตำแหน่งว่าง (จ.18)', rate: 'อัตราว่าง (จ.18)', retire5: 'เกษียณใน 5 ปีงบ' }[mapMet];
+    const unit = { filled: ' คน', vacant: ' อัตรา', rate: '', retire5: ' คน' }[mapMet];
+    const vals = names.map((p) => val(p)).filter((v) => v !== null);
+    const mx = d3.max(vals) || 1, lo = isRate ? Math.max(0, (d3.min(vals) || 0) - 0.005) : 0;
+    const hue = mapMet === 'vacant' || mapMet === 'rate' ? ['#F8EBDD', '#E9B65C', '#B5485D'] : mapMet === 'retire5' ? ['#F3EBDA', '#C9A35A', '#7D6B3A'] : ['#FAEDE3', '#E3A07A', '#A9512F'];
+    const col = (v) => (v === null || v === undefined ? 'var(--soft)' : d3.scaleLinear([lo, (lo + mx) / 2, mx], hue).clamp(true)(v));
+    document.getElementById('mp-h').textContent = 'แผนที่สายงาน: ' + mapLine + (scope ? ' · จ.' + scope + ' รายอำเภอ' : '');
+    document.getElementById('mp-n').textContent = MET + (scope ? ' รายอำเภอ' : ' รายจังหวัด') + ' · ' + (ut ? S.utype + ' · ' : '') + 'ข้อมูล ณ ' + thDate(S.asof) + (scope ? ' · คลิกอำเภอเพื่อดูหน่วยงาน' : ' · คลิกจังหวัดเพื่อดูรายอำเภอ');
+    // map
+    box.replaceChildren();
+    if (scope) { const bk = el('button', 'mp-back', '← กลับแผนที่ทั้งเขต'); bk.addEventListener('click', () => dash.setParams({ province: ALL, unit: '' })); box.append(bk); }
+    const W = box.clientWidth || 600, H = W < 600 ? Math.round(W * (scope ? 1.25 : 1.02)) : scope ? Math.max(520, Math.min(680, W * 1.15)) : Math.max(440, Math.min(560, W * 1.05));
+    const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H);
+    const fc = { type: 'FeatureCollection', features: feats.map((x) => x.f) };
+    const proj = d3.geoMercator().fitExtent([[10, scope ? 40 : 10], [W - 10, H - 34]], fc), path = d3.geoPath(proj);
+    const g = svg.append('g'); const onSel = scope ? mapAmp : null;
+    feats.forEach(({ f, k }) => { const v = val(k);
+      g.append('path').attr('class', 'pv' + (onSel === k ? ' on' : '')).attr('d', path(f)).attr('fill', col(v)).attr('data-dim', '1')
+        .attr('opacity', !onSel || onSel === k ? 1 : 0.55)
+        .on('click', () => { if (scope) { mapAmp = mapAmp === k ? null : k; draw(); } else dash.setParams({ province: k, unit: '' }); })
+        .on('mousemove', (ev) => { const a = A.get(k) || {}, j = J.get(k) || {}; showTip(ev, box, (scope ? 'อ.' : '') + k + ' · ' + mapLine, [[col(v), MET, ff(v) + unit], [null, isVac ? 'ผู้ครอง' : 'ปฏิบัติจริง', fmt(a.filled || 0)], [null, 'ว่าง (จ.18)', fmt(j.vacant || 0)], [null, 'เกษียณ 5 ปี', fmt(a.retire5 || 0)]]); })
+        .on('mouseleave', hide); });
+    const OFF = scope ? {} : { 'เชียงใหม่': [0, 10], 'แม่ฮ่องสอน': [-4, 0], 'ลำพูน': [0, 4], 'พะเยา': [2, 2] };
+    const fs1 = scope ? (feats.length > 16 ? 9.5 : 10.5) : 12, fs2 = scope ? (feats.length > 16 ? 10.5 : 12) : 13.5;
+    feats.forEach(({ f, k }) => { const v = val(k); let [cx, cy] = path.centroid(f); const o = OFF[k] || [0, 0]; cx += o[0]; cy += o[1];
+      const ar = path.area(f); if (scope && ar < 260) return;
+      const dark = v !== null && v > lo + (mx - lo) * 0.62, fill = dark ? '#fff' : '#2B1D14', st = dark ? 'rgba(60,25,10,.35)' : 'rgba(255,255,255,.7)';
+      if (!scope || ar > 1500) svg.append('text').attr('x', cx).attr('y', cy - fs1 * 0.55).attr('text-anchor', 'middle').attr('font-size', fs1).attr('font-weight', 700).attr('fill', fill).style('stroke', st).text(k.replace(/^เมือง.+/, 'เมือง'));
+      svg.append('text').attr('x', cx).attr('y', !scope || ar > 1500 ? cy + fs2 * 0.8 : cy + fs2 * 0.35).attr('text-anchor', 'middle').attr('font-size', fs2).attr('font-weight', 800).attr('fill', fill).style('stroke', st).text(ff(v)); });
+    const lg = el('div', 'mp-lg'); const gi = el('i'); gi.style.background = `linear-gradient(90deg, ${hue.join(',')})`; lg.append(el('span', null, isRate ? pct(lo) : '0'), gi, el('span', null, ff(mx) + unit));
+    if (scope) lg.append(el('span', 'mp-note', '· อำเภอระบุจากชื่อหน่วยงาน (ตัวอย่าง)' + (unknown ? ' · ยังระบุไม่ได้ ' + unknown + ' หน่วยงาน' : '')));
+    box.append(lg);
+    // summary
+    const focus = scope ? mapAmp : null;
+    const sumOf = (M, f) => (focus ? Number((M.get(focus) || {})[f] || 0) : d3.sum([...M.values()], (r) => Number(r[f] || 0)));
+    const jf = sumOf(J, 'filled'), jv = sumOf(J, 'vacant');
+    const sm = document.getElementById('mp-sum'); sm.replaceChildren();
+    const sc = el('div', 'scope'); sc.append(el('span', null, (focus ? 'อ.' + focus + ' จ.' + scope : scope ? 'จ.' + scope + (unknown ? ' (เฉพาะที่ระบุอำเภอได้)' : '') : 'ทั้งเขต 8 จังหวัด') + ' · ' + mapLine));
+    if (focus) { const b = el('button', null, '× ทั้งจังหวัด'); b.addEventListener('click', () => { mapAmp = null; draw(); }); sc.append(b); }
+    else if (scope) { const b = el('button', null, '× ดูทั้งเขต'); b.addEventListener('click', () => dash.setParams({ province: ALL, unit: '' })); sc.append(b); }
+    sm.append(sc);
+    const m = (t2, v, u) => { const d = el('div', 'm'); const vv = el('div', 'v', v); if (u) vv.append(el('small', null, u)); d.append(el('div', 't', t2), vv); sm.append(d); };
+    m(isVac ? 'ผู้ครองตำแหน่ง' : 'ปฏิบัติงานจริง', fmt(sumOf(A, 'filled')), 'คน'); m('ตำแหน่งว่าง (จ.18)', fmt(jv), 'อัตรา'); m('อัตราว่าง', jf + jv ? pct(jv / (jf + jv)) : '—');
+    m('ลาศึกษา', fmt(sumOf(A, 'leave')), 'คน'); m('ไม่ตรง จ.18', fmt(sumOf(A, 'cross')), 'คน'); m('เกษียณใน 5 ปีงบ', fmt(sumOf(A, 'retire5')), 'คน');
+    // ranking
+    document.getElementById('mp-rank-h').textContent = (scope ? 'เทียบ ' + names.length + ' อำเภอ · ' : 'เทียบ 8 จังหวัด · ') + MET;
+    const items = names.map((p) => ({ key: p, n: val(p) || 0 })).sort((a, b) => b.n - a.n);
+    const rk = document.getElementById('mp-rank'); const pickK = (k) => { if (scope) { mapAmp = mapAmp === k ? null : k; draw(); } else dash.setParams({ province: k, unit: '' }); };
+    const rh = scope ? 24 : 28;
+    if (isRate) { rk.replaceChildren(); const [s2, W2] = svgIn(rk, items.length * rh + 4); const lw = scope ? 104 : 74, x = d3.scaleLinear([0, mx || 1], [0, W2 - lw - 60]);
+      items.forEach((d, i) => { const y = 2 + i * rh; s2.append('text').attr('x', lw - 8).attr('y', y + rh / 2).attr('dy', '0.35em').attr('text-anchor', 'end').attr('font-size', scope ? 11 : 12).attr('font-weight', onSel === d.key ? 700 : 500).attr('fill', 'var(--color-fg)').text(d.key);
+        s2.append('rect').attr('x', lw).attr('y', y + 5).attr('height', rh - 10).attr('width', Math.max(3, x(d.n))).attr('rx', 5).attr('fill', col(d.n)).attr('opacity', !onSel || onSel === d.key ? 1 : 0.45);
+        s2.append('text').attr('x', lw + Math.max(3, x(d.n)) + 6).attr('y', y + rh / 2).attr('dy', '0.35em').attr('font-size', 11.5).attr('fill', 'var(--color-fg-muted)').text(pct(d.n));
+        s2.append('rect').attr('x', 0).attr('y', y).attr('width', W2).attr('height', rh).attr('fill', 'transparent').style('cursor', 'pointer').on('click', () => pickK(d.key)); }); }
+    else shareBars(rk, items, { rh, color: hue[2], sel: onSel, unit, onPick: pickK });
+    // units table
+    const tb = document.querySelector('#mu-tb tbody'); tb.replaceChildren();
+    const ua = LU(S.src), uj = LU('j18'); const keys = new Set([...ua.keys(), ...uj.keys()]);
+    const rows = [...keys].map((k) => { const a = ua.get(k) || {}, j = uj.get(k) || {}, b = ua.get(k) || uj.get(k); return { unit: b.unit, ut: b.ut, prov: b.prov, amp: b.amp, f: a.filled || 0, v: j.vacant || 0, l: a.leave || 0, c: a.cross || 0 }; })
+      .filter((r) => (r.f || r.v) && (!focus || r.amp === focus)).sort((a, b) => (mapMet === 'vacant' || mapMet === 'rate' ? b.v - a.v || b.f - a.f : b.f - a.f));
+    document.getElementById('mu-h').textContent = mapLine + ' · ' + (focus ? 'หน่วยงานใน อ.' + focus + ' จ.' + scope : scope ? 'หน่วยงานใน จ.' + scope : 'หน่วยงานทั้งเขต');
+    document.getElementById('mu-n').textContent = fmt(rows.length) + ' หน่วยงาน · ' + (scope ? 'คลิกอำเภอบนแผนที่เพื่อกรอง' : 'คลิกจังหวัดบนแผนที่เพื่อดูรายอำเภอ') + ' · แสดงสูงสุด 60 แห่ง';
+    const mf = d3.max(rows, (r) => r.f) || 1, mv = d3.max(rows, (r) => r.v) || 1;
+    rows.slice(0, 60).forEach((r) => { const tr = el('tr'); const nm = el('td'); nm.append(el('b', null, r.unit)); nm.append(el('small', null, ' · ' + (r.amp ? 'อ.' + r.amp + ' ' : '') + (scope ? '' : 'จ.' + r.prov)));
+      tr.append(nm, el('td', null, r.ut), cell(r.f, r.f / mf, '#E3A857'), cell(r.v, r.v / mv, '#B5485D'), el('td', 'num', fmt(r.l)), el('td', 'num', fmt(r.c))); tb.append(tr); });
+    if (!rows.length) { const tr = el('tr'); const td = el('td', 'hx-empty', 'ไม่มีหน่วยงานที่มีสายงานนี้'); td.colSpan = 6; tr.append(td); tb.append(tr); }
+  }
   function drawHeat(S) {
     const box = document.getElementById('ch-heat'); if (!visible('ch-heat')) return; box.replaceChildren();
     const COLS = ['สสจ.', 'รพศ.', 'รพท.', 'รพช.', 'สสอ.', 'รพ.สต./สอ.'];
@@ -1258,6 +1407,7 @@ dash.calc('line_delta', {
     document.querySelectorAll('#tb th').forEach((th) => { const k = th.querySelector('button').dataset.s; th.setAttribute('aria-sort', sortS.k === k ? (sortS.d > 0 ? 'ascending' : 'descending') : 'none'); });
     drawTrend(S, c, isVac);
     drawHeat(S);
+    drawMap(S, isVac);
     // which units hold the selected line
     if (visible('tb-lu')) {
       if (!lineSel || !L.some((r) => r.line === lineSel)) { const top = L.slice().sort((a, b2) => (isVac ? b2.vacant - a.vacant : b2.cross - a.cross))[0]; lineSel = top ? top.line : null; }
@@ -1414,5 +1564,5 @@ dash.calc('line_delta', {
 })();
 </script>
 </div>
-<script>window.addEventListener('load',()=>dash.__load({"facts": "facts.csv", "lines": "lines.csv", "retire": "retire.csv", "units": "units.csv", "docs": "docs.csv", "snapshots": "snapshots.json", "doc_rounds": "doc_rounds.json", "facts_u_20260901": "facts_u_20260901.csv", "facts_u_20261001": "facts_u_20261001.csv", "facts_u_20261101": "facts_u_20261101.csv", "lines_u_20260901": "lines_u_20260901.csv", "lines_u_20261001": "lines_u_20261001.csv", "lines_u_20261101": "lines_u_20261101.csv", "retire_u_20260901": "retire_u_20260901.csv", "retire_u_20261001": "retire_u_20261001.csv", "retire_u_20261101": "retire_u_20261101.csv"}));</script>
+<script>window.addEventListener('load',()=>dash.__load({"facts": "facts.csv", "lines": "lines.csv", "retire": "retire.csv", "units": "units.csv", "docs": "docs.csv", "snapshots": "snapshots.json", "doc_rounds": "doc_rounds.json", "mapgeo": "mapgeo.json", "facts_u_20260901": "facts_u_20260901.csv", "facts_u_20261001": "facts_u_20261001.csv", "facts_u_20261101": "facts_u_20261101.csv", "lines_u_20260901": "lines_u_20260901.csv", "lines_u_20261001": "lines_u_20261001.csv", "lines_u_20261101": "lines_u_20261101.csv", "retire_u_20260901": "retire_u_20260901.csv", "retire_u_20261001": "retire_u_20261001.csv", "retire_u_20261101": "retire_u_20261101.csv"}));</script>
 </body></html>
