@@ -153,6 +153,8 @@
 .hx-banner .hx-top{margin-bottom:12px;position:relative;z-index:1}
 .hx-banner .hx-top h1{color:#fff;font-weight:600;letter-spacing:-.2px;text-shadow:0 1px 6px rgba(30,27,75,.35)}
 .hx-banner .hx-top .sub{color:rgba(255,255,255,.85)}
+.hx-xnote{position:relative;z-index:1;margin:10px 0 0;padding:10px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);border-left:4px solid #D97706;box-shadow:var(--sh);color:var(--ink2);font-size:13px;line-height:1.6}
+.hx-xnote div+div{margin-top:4px}.hx-xnote b{font-weight:600;color:var(--ink)}
 .hx-banner .hx-logo{box-shadow:0 0 0 3px rgba(255,255,255,.55),0 6px 16px rgba(0,0,0,.25)}
 .hx-banner .hx-tabs,.hx-banner .hx-theme{background:rgba(255,255,255,.16);box-shadow:none;border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(8px)}
 .hx-banner .hx-tabs button,.hx-banner .hx-theme button{color:rgba(255,255,255,.88)}
@@ -306,6 +308,7 @@
 
     </div>
   </header>
+  <div class="hx-xnote" id="xnote" role="note" hidden></div>
   <div class="hx-hstats" id="hstats" aria-live="polite"></div>
   <div class="hx-filters" id="filters">
     <label class="hx-pill">📍 <select id="f-prov" aria-label="จังหวัด" data-source="kpi"></select></label>
@@ -398,7 +401,7 @@
         </tr></thead><tbody></tbody></table></div>
       </section>
   </div>
-  <p class="hx-foot"><b>ตาม จ.18</b> = นับตามตำแหน่งที่สังกัด (มีตำแหน่งว่าง) · <b>ตามปฏิบัติจริง</b> = นับตามหน่วยงานที่ไปปฏิบัติงานจริง (เฉพาะผู้ครองตำแหน่ง) · "ไม่ตรง จ.18" = ปฏิบัติงานข้ามหน่วยงานจากที่สังกัด · รพ.ลำพูน จัดเป็น รพศ. · ไม่มีข้อมูลรายบุคคลในหน้านี้ · ข้อควรระวังจากไฟล์ต้นทาง: อาจคลาดเคลื่อนจากการถ่ายโอน อบจ. การอัปเดตตำแหน่งเกษียณ และการย้าย–เลื่อนสลับกัน</p>
+  <p class="hx-foot"><b>ตาม จ.18</b> = นับตามตำแหน่งที่สังกัด (มีตำแหน่งว่าง) · <b>ตามปฏิบัติจริง</b> = นับตามหน่วยงานที่ไปปฏิบัติงานจริง (เฉพาะผู้ครองตำแหน่ง) · "ไม่ตรง จ.18" = ปฏิบัติงานข้ามหน่วยงานจากที่สังกัด · รพ.ลำพูน จัดเป็น รพศ. · ไม่มีข้อมูลรายบุคคลในหน้านี้ · การถ่ายโอน รพ.สต. ให้ อบจ.: ลำปาง (ข้อมูล ณ 1 พ.ย. 2569) และเชียงใหม่ (ข้อมูล ณ 1 ธ.ค. 2569) ทำให้ตัวเลขลดลงจากรอบก่อนหน้า · ข้อควรระวังจากไฟล์ต้นทาง: อาจคลาดเคลื่อนจากการถ่ายโอน อบจ. การอัปเดตตำแหน่งเกษียณ และการย้าย–เลื่อนสลับกัน</p>
 </main>
 </div>
 <div class="hx-tip" id="hx-tip"></div>
@@ -1285,6 +1288,10 @@ dash.calc('line_delta', {
     drawFilters(S);
     const U = S.unit ? rowsOf('units').find((r) => String(r.ucode) === S.unit && r.asof === S.asof && r.src === S.src) || rowsOf('units').find((r) => String(r.ucode) === S.unit) : null;
     document.getElementById('sub-asof').textContent = thDate(S.asof);
+    const xn = document.getElementById('xnote');
+    const notes = rowsOf('notes').filter((n) => n.asof <= S.asof && (S.province === ALL || n.province === S.province)).sort((a, b) => (a.asof < b.asof ? 1 : -1));
+    xn.replaceChildren(...notes.map((n) => { const d = el('div'); d.append('📌 ', el('b', null, 'ข้อมูล ณ ' + thDate(n.asof) + ' · ' + n.title), ' — ' + n.text); return d; }));
+    xn.hidden = !notes.length;
     const upEl = document.getElementById('sub-up'), snap = rowsOf('snapshots').find((r) => r.asof === S.asof);
     upEl.setAttribute('data-where', 'asof=' + S.asof); upEl.textContent = snap ? thDate(snap.uploaded) : '—';
     const scopeTxt = (S.unit ? (U ? U.unit : 'หน่วยงานที่เลือก') : (S.province === ALL ? 'ทั้งเขต' : 'จ.' + S.province) + (S.utype === ALL ? '' : ' · ' + S.utype + ' ทุกแห่ง')) + (S.ptype === ALL ? '' : ' · ' + S.ptype);
@@ -1564,5 +1571,5 @@ dash.calc('line_delta', {
 })();
 </script>
 </div>
-<script>window.addEventListener('load',()=>dash.__load({"facts": "facts.csv", "lines": "lines.csv", "retire": "retire.csv", "units": "units.csv", "docs": "docs.csv", "snapshots": "snapshots.json", "doc_rounds": "doc_rounds.json", "mapgeo": "mapgeo.json", "facts_u_20260901": "facts_u_20260901.csv", "facts_u_20261001": "facts_u_20261001.csv", "facts_u_20261101": "facts_u_20261101.csv", "facts_u_20261201": "facts_u_20261201.csv", "lines_u_20260901": "lines_u_20260901.csv", "lines_u_20261001": "lines_u_20261001.csv", "lines_u_20261101": "lines_u_20261101.csv", "lines_u_20261201": "lines_u_20261201.csv", "retire_u_20260901": "retire_u_20260901.csv", "retire_u_20261001": "retire_u_20261001.csv", "retire_u_20261101": "retire_u_20261101.csv", "retire_u_20261201": "retire_u_20261201.csv"}));</script>
+<script>window.addEventListener('load',()=>dash.__load({"facts": "facts.csv", "lines": "lines.csv", "retire": "retire.csv", "units": "units.csv", "docs": "docs.csv", "snapshots": "snapshots.json", "doc_rounds": "doc_rounds.json", "mapgeo": "mapgeo.json", "notes": "notes.json", "facts_u_20260901": "facts_u_20260901.csv", "facts_u_20261001": "facts_u_20261001.csv", "facts_u_20261101": "facts_u_20261101.csv", "facts_u_20261201": "facts_u_20261201.csv", "lines_u_20260901": "lines_u_20260901.csv", "lines_u_20261001": "lines_u_20261001.csv", "lines_u_20261101": "lines_u_20261101.csv", "lines_u_20261201": "lines_u_20261201.csv", "retire_u_20260901": "retire_u_20260901.csv", "retire_u_20261001": "retire_u_20261001.csv", "retire_u_20261101": "retire_u_20261101.csv", "retire_u_20261201": "retire_u_20261201.csv"}));</script>
 </body></html>
