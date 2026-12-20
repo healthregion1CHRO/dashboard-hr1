@@ -76,7 +76,7 @@
 .ins ul{margin:6px 0 0;padding-left:18px}.ins li{margin:0 0 12px;font-size:13px;line-height:1.55;color:var(--ink2)}.ins b{color:var(--ink)}
 .ins .hl{color:#E11D48;font-weight:700}
 /* province tiles */
-.tiles{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,minmax(76px,auto));gap:8px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,minmax(76px,auto));gap:8px}
 .tile{all:unset;cursor:pointer;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;justify-content:space-between;color:var(--ink);transition:transform .2s,outline-color .2s;outline:2px solid transparent}
 .tile:hover{transform:scale(1.03)}.tile.on{outline-color:var(--acc)}
 .tile b{font-size:12.5px}.tile .rate{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}.tile small{font-size:10.5px;opacity:.85}
@@ -281,6 +281,25 @@
 #mu-tb td.num{text-align:right;font-variant-numeric:tabular-nums}#mu-tb td small{color:var(--mut)}
 @media (max-width:860px){.hx{grid-template-columns:minmax(0,1fr)!important}.hx-side,.hx-main{min-width:0}.hx-side .hx-nav.hx-tabs{min-width:0;width:100%}.hx-brand{min-width:0}}
 @media (max-width:900px){.mp-body{grid-template-columns:1fr}.mp-map{min-height:380px}}
+
+/* phone layout */
+@media (max-width:560px){
+  .tiles{gap:5px;grid-template-rows:repeat(3,minmax(64px,auto))}
+  .tile{padding:7px 6px!important;min-width:0}
+  .tile b{font-size:11px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tile .rate{font-size:16px!important}
+  .tile small{font-size:9.5px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mp-ctl{width:100%}
+  .mp-ctl .hx-pill{flex:1 1 100%;min-width:0;max-width:100%;box-sizing:border-box}
+  .mp-ctl .hx-pill select{max-width:none;min-width:0;width:100%}
+  .mp-ctl .hx-seg{display:flex;width:100%;box-sizing:border-box}
+  .mp-ctl .hx-seg button{flex:1 1 auto;padding:6px 8px;font-size:12px;text-align:center}
+  .hx-xnote{font-size:12.5px;padding:9px 11px}
+  .mp-sum{gap:6px}
+  .mp-sum .m{padding:8px 8px;min-width:0}
+  .mp-sum .m .v{font-size:17px}
+  .mp-sum .m .v small{display:block;margin-left:0;font-size:10.5px}
+}
 </style>
 <div class="hx" id="hx" data-theme="light">
 <aside class="hx-side">
@@ -731,6 +750,7 @@ dash.calc('line_delta', {
   const rowsOf = (id) => (st(id) === 'ok' ? dash.data(id).data : []);
   const LATEST = () => d3.max(rowsOf('units'), (r) => r.asof) || '';
   const TH_M = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  const thShort = (s) => { const [y, m] = String(s).split('-').map(Number); return y ? TH_M[m - 1] + ' ' + String(y + 543).slice(2) : '—'; };
   const thDate = (s) => { const [y, m, d] = String(s).split('-').map(Number); return y ? d + ' ' + TH_M[m - 1] + ' ' + (y + 543) : '—'; };
   const P = () => { const p = dash.params(); return { asof: p.asof || LATEST(), src: p.src || 'act', province: p.province || ALL, ptype: p.ptype || ALL, unit: p.unit || '', utype: p.utype || ALL, theme: p.theme || 'light' }; };
   const SC = (s) => (s.unit ? { keys: [['ucode', s.unit]], kpi: 'kpi_u', facet: 'facet_u', line: 'line_u', ret: 'retire_u' }
@@ -783,6 +803,7 @@ dash.calc('line_delta', {
   }
 
   const svgIn = (box, H) => { const Wd = box.clientWidth || 300; const s = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${Wd} ${H}`).attr('height', H); return [s, Wd]; };
+  const fitT = (svg, t, size, max) => { if (textW(svg, t, size) <= max) return t; let s = t; while (s.length > 1 && textW(svg, s + '…', size) > max) s = s.slice(0, -1); return s + '…'; };
   const textW = (svg, t, size) => { const n = svg.append('text').attr('font-size', size).text(t); const w = n.node().getComputedTextLength(); n.remove(); return w; };
 
   function donut(box, items, opts = {}) {
@@ -891,7 +912,7 @@ dash.calc('line_delta', {
     svg.append('line').attr('x1', x(pk.fy)).attr('x2', x(pk.fy)).attr('y1', y(pk.n)).attr('y2', y(0)).attr('stroke', '#C8643B').attr('stroke-dasharray', '3 3');
     data.forEach((d, i) => {
       svg.append('circle').attr('cx', x(d.fy)).attr('cy', y(d.n)).attr('r', d === pk ? 6 : 4).attr('fill', d === pk ? '#C8643B' : 'var(--card)').attr('stroke', '#C8643B').attr('stroke-width', 2);
-      svg.append('text').attr('x', x(d.fy)).attr('y', H - 8).attr('text-anchor', 'middle').attr('font-size', 11).attr('fill', 'var(--color-fg-muted)').text(d.fy);
+      svg.append('text').attr('x', x(d.fy)).attr('y', H - 8).attr('text-anchor', 'middle').attr('font-size', 11).attr('fill', 'var(--color-fg-muted)').text(x.step() < 44 ? String(d.fy).slice(2) : d.fy);
       if (d !== pk) svg.append('text').attr('x', x(d.fy)).attr('y', y(d.n) - 10).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('fill', 'var(--color-fg-muted)').text(fmt(d.n));
       svg.append('rect').attr('x', x(d.fy) - x.step() / 2).attr('y', mt).attr('width', x.step()).attr('height', H - mt - mb).attr('fill', 'transparent')
         .on('mousemove', (ev) => showTip(ev, box, 'ปีงบ ' + d.fy, [...PTYPES.filter((p) => d.by[p]).map((p) => [C(PTYPES.indexOf(p)), p, fmt(d.by[p])]), [null, 'รวม', fmt(d.n) + ' คน']])).on('mouseleave', hide);
@@ -1158,7 +1179,7 @@ dash.calc('line_delta', {
     const x = d3.scaleLinear([0, d3.max(items, (d) => d.n)], [0, Math.max(10, Wd - lw - vw)]);
     items.forEach((d, i) => {
       const y = 2 + i * rh;
-      svg.append('text').attr('x', lw - 6).attr('y', y + rh / 2).attr('dy', '0.35em').attr('text-anchor', 'end').attr('font-size', 11).attr('fill', 'var(--color-fg)').text(d.key);
+      svg.append('text').attr('x', lw - 6).attr('y', y + rh / 2).attr('dy', '0.35em').attr('text-anchor', 'end').attr('font-size', 11).attr('fill', 'var(--color-fg)').text(fitT(svg, d.key, 11, lw - 8));
       svg.append('rect').attr('x', lw).attr('y', y + 7).attr('height', rh - 14).attr('width', x(d.n)).attr('rx', 6).attr('fill', color || C(0)).attr('opacity', d.dim ? 0.4 : 1);
       svg.append('text').attr('x', lw + x(d.n) + 5).attr('y', y + rh / 2).attr('dy', '0.35em').attr('font-size', 11).attr('fill', 'var(--color-fg-muted)').text(fmt(d.n));
       svg.append('rect').attr('x', 0).attr('y', y).attr('width', Wd).attr('height', rh).attr('fill', 'transparent').style('cursor', d.onClick ? 'pointer' : null).on('click', () => d.onClick && d.onClick())
@@ -1197,7 +1218,7 @@ dash.calc('line_delta', {
     const all = series.flatMap((s) => s.pts.map((p) => p.v)), e = d3.extent(all), pad = (e[1] - e[0]) * 0.08 || 1;
     const y = d3.scaleLinear([e[0] - pad, e[1] + pad], [H - mb, mt]).nice();
     y.ticks(5).forEach((tk) => { svg.append('line').attr('x1', 44).attr('x2', Wd - lw).attr('y1', y(tk)).attr('y2', y(tk)).attr('stroke', 'var(--cds-chart-grid)'); svg.append('text').attr('x', 38).attr('y', y(tk)).attr('dy', '0.35em').attr('text-anchor', 'end').attr('font-size', 10.5).attr('fill', 'var(--color-fg-muted)').text(fmtF(tk)); });
-    dates.forEach((d) => svg.append('text').attr('x', x(d)).attr('y', H - 6).attr('text-anchor', 'middle').attr('font-size', 11).attr('fill', 'var(--color-fg-muted)').text(thDate(d)));
+    dates.forEach((d) => svg.append('text').attr('x', x(d)).attr('y', H - 6).attr('text-anchor', 'middle').attr('font-size', 11).attr('fill', 'var(--color-fg-muted)').text(x.step() < 80 ? thShort(d) : thDate(d)));
     const ends = series.map((s, i) => ({ s, i, y: y(s.pts[s.pts.length - 1].v) })).sort((a, b) => a.y - b.y);
     for (let k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 14) ends[k].y = ends[k - 1].y + 14;
     for (let k = ends.length - 1; k >= 0; k--) { const lim = k === ends.length - 1 ? H - mb : ends[k + 1].y - 14; if (ends[k].y > lim) ends[k].y = lim; }
