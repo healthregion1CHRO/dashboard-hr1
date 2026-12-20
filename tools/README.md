@@ -28,7 +28,7 @@ node tools/add-round.js 2027-01-01 --src "G:/My Drive/5. สุภัทร/ไ�
 node tools/add-round.js 2026-10-01 --check
 ```
 
-จากนั้นแก้รายการรอบใน `README.md` แล้ว commit + push
+สคริปต์จะแก้รายการรอบใน `README.md` ให้เองด้วย จากนั้นตรวจหน้าเว็บ แล้ว commit + push
 
 ## กติกาที่ใช้คำนวณ
 

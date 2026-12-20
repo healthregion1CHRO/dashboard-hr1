@@ -11,6 +11,7 @@
 //   - สร้าง data/facts_u_YYYYMMDD.csv, lines_u_YYYYMMDD.csv, retire_u_YYYYMMDD.csv
 //   - เพิ่มรอบใน data/snapshots.json, data/doc_rounds.json
 //   - เพิ่มรอบใน ROUNDS และรายการโหลดไฟล์ (__load) ใน index.html
+//   - แก้รายการรอบใน README.md
 // ไม่มีข้อมูลรายบุคคลออกไปในไฟล์ผลลัพธ์ — เป็นยอดรวมระดับจังหวัด/หน่วยงานเท่านั้น
 
 const fs = require('fs');
@@ -258,8 +259,30 @@ for (const k of ['facts_u', 'lines_u', 'retire_u']) {
 fs.writeFileSync(ip, h);
 console.log('เพิ่มรอบ', YMD, 'ใน index.html');
 
+// README.md: สร้างรายการรอบใหม่จาก snapshots.json เช่น "รอบ 1 ก.ย., 1 ต.ค. 2569, 1 ม.ค. 2570"
+const TH_MONTH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+function roundsText(asofs) {
+  const byYear = [];
+  for (const a of asofs.slice().sort()) {
+    const [y, mo, d] = a.split('-').map(Number);
+    const be = y + 543;
+    if (!byYear.length || byYear[byYear.length - 1].be !== be) byYear.push({ be, items: [] });
+    byYear[byYear.length - 1].items.push(`${d} ${TH_MONTH[mo - 1]}`);
+  }
+  return 'รอบ ' + byYear.map((g) => `${g.items.join(', ')} ${g.be}`).join(', ');
+}
+const rp = path.join(ROOT, 'README.md');
+const readme = fs.readFileSync(rp, 'utf8');
+const RX = /(ข้อมูลสรุปรายรอบ[^\n]*?)รอบ [^\n]*?25\d\d(?=\s*$)/m;
+if (RX.test(readme)) {
+  fs.writeFileSync(rp, readme.replace(RX, (_, pre) => pre + roundsText(sj.map((s) => s.asof))));
+  console.log('แก้รายการรอบใน README.md');
+} else {
+  console.log('⚠ ไม่พบบรรทัดรายการรอบใน README.md — แก้เอง');
+}
+
 // สรุปสั้น ๆ
 const sum = (src, key) => out.facts.filter((r) => r[1] === src && r[4] === 'pos' && r[5] === key).reduce((s, r) => s + r[6], 0);
 console.log(`\nสรุปรอบ ${asof}: ตามปฏิบัติ ${sum('act', 'มีคนครอง').toLocaleString()} คน · จ.18 มีคนครอง ${sum('j18', 'มีคนครอง').toLocaleString()} ว่าง ${sum('j18', 'ว่าง').toLocaleString()}`);
 if (unknownSpec.size) console.log('⚠ สาขาแพทย์ใหม่ที่ยังไม่มีกลุ่ม (จัดเป็น "สาขาอื่น ๆ"):', [...unknownSpec].join(' | '));
-console.log('อย่าลืมแก้รายการรอบใน README.md แล้ว commit + push');
+console.log('ตรวจหน้าเว็บ แล้ว commit + push');
