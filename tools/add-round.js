@@ -12,17 +12,13 @@
 //   - เพิ่มรอบใน data/snapshots.json, data/doc_rounds.json
 //   - เพิ่มรอบใน ROUNDS และรายการโหลดไฟล์ (__load) ใน index.html
 //   - แก้รายการรอบใน README.md
+//   - ตรวจการถ่ายโอน รพ.สต. เทียบกับรอบก่อน แล้วบันทึก data/transfer_units.csv (ต้องมีไฟล์ xlsx ของรอบก่อนในโฟลเดอร์เดียวกัน)
 // ไม่มีข้อมูลรายบุคคลออกไปในไฟล์ผลลัพธ์ — เป็นยอดรวมระดับจังหวัด/หน่วยงานเท่านั้น
 
 const fs = require('fs');
 const path = require('path');
-// ติดตั้ง xlsx ไว้นอก Google Drive (npm บนไดรฟ์ G:/H: ได้ไฟล์ว่าง): ดู tools/README.md
-const XLSX = (() => {
-  const where = [path.join(require('os').homedir(), '.dashboard-hr1-tools', 'node_modules', 'xlsx'), 'xlsx'];
-  for (const p of where) { try { return require(p); } catch (e) { /* try next */ } }
-  console.error('ไม่พบไลบรารี xlsx — ติดตั้งก่อน (ครั้งเดียว):\n  npm install --prefix "%USERPROFILE%\\.dashboard-hr1-tools" xlsx@0.18.5');
-  process.exit(1);
-})();
+const { DEFAULT_SRC, ROOT, DATA, readRound, cell } = require('./lib');
+const transfers = require('./transfers');
 
 // ---------- args ----------
 const argv = process.argv.slice(2);
@@ -30,42 +26,14 @@ const asof = argv.find((a) => /^\d{4}-\d{2}-\d{2}$/.test(a));
 const opt = (name) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
 const CHECK = argv.includes('--check');
 if (!asof) { console.error('usage: node tools/add-round.js YYYY-MM-DD [--check] [--src DIR] [--uploaded YYYY-MM-DD]'); process.exit(1); }
-const SRC_DIR = opt('--src') || process.env.HR1_XLSX_DIR || 'G:/My Drive/5. สุภัทร/ไฟล์ข้อมูล ปฏิบัติจริง+จ18/2569';
+const SRC_DIR = opt('--src') || DEFAULT_SRC;
 const today = new Date(); const pad = (n) => String(n).padStart(2, '0');
 const UPLOADED = opt('--uploaded') || `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
-const ROOT = path.resolve(__dirname, '..');
-const DATA = path.join(ROOT, 'data');
 const YMD = asof.replace(/-/g, '');
 
 // ---------- read xlsx ----------
-function readSheet(kind) {
-  const f = path.join(SRC_DIR, `ไฟล์ข้อมูล ${kind} - เขตสุขภาพที่ 1_(${asof}).xlsx`);
-  if (!fs.existsSync(f)) throw new Error('ไม่พบไฟล์: ' + f);
-  console.log('อ่าน', path.basename(f), '...');
-  const wb = XLSX.readFile(f, { dense: true });
-  const name = wb.SheetNames.find((s) => s !== 'สรุป');
-  const r = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: '', raw: true });
-  // แถว 4-6 = เลขคอลัมน์ / หัวข้อไทย / รหัสอังกฤษ ; ข้อมูลเริ่มแถวที่ 7
-  return { cols: r[5].map(String), rows: r.slice(6).filter((x) => x.some((v) => v !== '')) };
-}
-// ตรวจว่าคอลัมน์อยู่ตำแหน่งเดิม (ถ้ากรมเปลี่ยนรูปแบบไฟล์ จะหยุดทำงานแทนที่จะคำนวณผิด)
-function expectCols(t, label, spec) {
-  for (const [i, name] of Object.entries(spec)) {
-    if (t.cols[i] !== name) throw new Error(`${label}: คอลัมน์ ${+i + 1} ควรเป็น "${name}" แต่พบ "${t.cols[i]}" — รูปแบบไฟล์เปลี่ยน ต้องปรับสคริปต์`);
-  }
-}
-const j18 = readSheet('จ.18');
-const act = readSheet('ตามปฏิบัติ');
-expectCols(j18, 'จ.18', {
-  0: 'ประเภทบุคลากร', 3: 'position_id', 15: 'province_name', 18: 'ou_path3_code', 19: 'rev_short_prefix', 20: 'rev_name',
-  22: 'pay_จัดประเภทส่วนราชการ', 55: 'gender_name', 56: 'employment_rev_status', 57: 'สถานะตำแหน่ง', 59: 'retirement_date',
-  60: 'enrollment_date', 83: 'สายงานตาม ft', 87: 'pay_position_level_name', 147: 'fte_specialist_name',
-});
-expectCols(act, 'ตามปฏิบัติ', {
-  0: 'ประเภทบุคลากร', 1: '?column?', 4: 'position_id', 33: 'assign_area', 35: 'assign_province_name', 38: 'assign_ou_path3_code',
-  39: 'assign_rev_short_prefix', 40: 'assign_rev_name', 45: 'จัดประเภทส่วนราชการ', 55: 'gender_name', 57: 'retirement_date',
-  58: 'enrollment_date', 67: 'employment_rev_status', 74: 'ตำแหน่งสายงานตาม fte', 78: 'position_level_name', 129: 'fte_specialist_name',
-});
+const curRound = readRound(SRC_DIR, asof);
+const { j18, act } = curRound;
 
 // ---------- rules ----------
 const asofD = new Date(asof + 'T00:00:00Z');
@@ -191,7 +159,6 @@ const HDR = {
 };
 const DIM_ORDER = ['pos', 'status', 'cross', 'unit', 'gender', 'level', 'tenure'];
 const cmp = (a, b) => { for (let i = 0; i < a.length; i++) { const x = String(a[i]), y = String(b[i]); if (x !== y) return x < y ? -1 : 1; } return 0; };
-const cell = (v) => { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
 const rendered = {};
 for (const [k, rows] of Object.entries(out)) {
   const key = k.startsWith('facts') ? (r) => [DIM_ORDER.indexOf(r[4]), r[1], r[2], r[3], r[5]] : (r) => r;
@@ -236,6 +203,7 @@ for (const [k, lines] of Object.entries(rendered)) {
 }
 const pyJson = (v) => JSON.stringify(v).replace(/":/g, '": ').replace(/,"/g, ', "').replace(/\},\{/g, '}, {') + '\n';
 const sj = JSON.parse(fs.readFileSync(path.join(DATA, 'snapshots.json'), 'utf8'));
+const prevAsof = sj.map((x) => x.asof).filter((a) => a < asof).sort().pop();
 sj.push({ asof, uploaded: UPLOADED });
 fs.writeFileSync(path.join(DATA, 'snapshots.json'), pyJson(sj));
 const dr = JSON.parse(fs.readFileSync(path.join(DATA, 'doc_rounds.json'), 'utf8'));
@@ -258,6 +226,17 @@ for (const k of ['facts_u', 'lines_u', 'retire_u']) {
 }
 fs.writeFileSync(ip, h);
 console.log('เพิ่มรอบ', YMD, 'ใน index.html');
+
+// การถ่ายโอน รพ.สต. ให้ อบจ.: เทียบกับรอบก่อน แล้วบันทึก data/transfer_units.csv
+if (prevAsof) {
+  try {
+    const rows = transfers.detect(readRound(SRC_DIR, prevAsof), curRound, asof);
+    transfers.save(asof, rows);
+    console.log(`การถ่ายโอน ${prevAsof} → ${asof}:`, rows.length ? transfers.summary(rows) : 'ไม่พบ');
+  } catch (e) {
+    console.log(`⚠ ตรวจการถ่ายโอนไม่ได้ (${e.message}) — รันเองภายหลัง: node tools/transfers.js ${prevAsof} ${asof} --src "<โฟลเดอร์รอบก่อน>"`);
+  }
+}
 
 // README.md: สร้างรายการรอบใหม่จาก snapshots.json เช่น "รอบ 1 ก.ย., 1 ต.ค. 2569, 1 ม.ค. 2570"
 const TH_MONTH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];

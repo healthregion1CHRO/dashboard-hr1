@@ -282,6 +282,16 @@
 @media (max-width:860px){.hx{grid-template-columns:minmax(0,1fr)!important}.hx-side,.hx-main{min-width:0}.hx-side .hx-nav.hx-tabs{min-width:0;width:100%}.hx-brand{min-width:0}}
 @media (max-width:900px){.mp-body{grid-template-columns:1fr}.mp-map{min-height:380px}}
 
+.xs-sum{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+#xs-tb tbody tr{cursor:pointer}#xs-tb tfoot td{font-weight:700;color:var(--ink);border-top:2px solid var(--line)}
+#xu-tb td:nth-child(-n+6),#xu-tb th:nth-child(-n+6){text-align:left}#xu-tb td:nth-child(-n+4){white-space:nowrap}
+.xs-tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap}
+.xs-tag.w{background:color-mix(in srgb,#C8643B 22%,transparent);color:#9A3412}.xs-tag.p{background:var(--soft);color:var(--mut);border:1px solid var(--line)}
+.xs-tag.g{background:color-mix(in srgb,#D97706 18%,transparent);color:#92400E}
+.hx[data-theme=dark] .xs-tag.w{color:#FDBA74}.hx[data-theme=dark] .xs-tag.g{color:#FCD34D}
+.hx-xnote a{color:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
+#xu-tb td:nth-child(5){min-width:220px}
+#xs-tb.no-other th:nth-child(8),#xs-tb.no-other td:nth-child(8),#xu-tb.no-other th:nth-child(9),#xu-tb.no-other td:nth-child(9){display:none}
 /* phone layout */
 @media (max-width:560px){
   .tiles{gap:5px;grid-template-rows:repeat(3,minmax(64px,auto))}
@@ -295,6 +305,8 @@
   .mp-ctl .hx-seg{display:flex;width:100%;box-sizing:border-box}
   .mp-ctl .hx-seg button{flex:1 1 auto;padding:6px 8px;font-size:12px;text-align:center}
   .hx-xnote{font-size:12.5px;padding:9px 11px}
+  .xs-sum{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #xs-tb th{font-size:11px}
   .mp-sum{gap:6px}
   .mp-sum .m{padding:8px 8px;min-width:0}
   .mp-sum .m .v{font-size:17px}
@@ -312,6 +324,7 @@
         <button role="tab" data-tab="doctors" id="tab-doctors"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v6a6 6 0 0 0 12 0V3"/><path d="M12 15v2a4 4 0 0 0 8 0v-3"/><circle cx="20" cy="12" r="2"/></svg><span>แพทย์เฉพาะทาง</span></button>
         <button role="tab" data-tab="map" id="tab-map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>แผนที่จังหวัด</span></button>
         <button role="tab" data-tab="retire" id="tab-retire"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>เกษียณ</span></button>
+        <button role="tab" data-tab="transfer" id="tab-transfer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span>การถ่ายโอน</span></button>
       </nav>
   <div class="hx-side-foot"><div class="hx-theme" role="group" aria-label="ธีม"><button data-theme="light" title="สว่าง">☀️ สว่าง</button><button data-theme="dark" title="มืด">🌙 มืด</button></div></div>
 </aside>
@@ -407,6 +420,12 @@
           <div class="mp-side"><div class="mp-sum" id="mp-sum"></div><h3 class="mp-h3" id="mp-rank-h">เทียบ 8 จังหวัด</h3><div id="mp-rank"></div></div></div>
       </section>
       <section class="hx-card w12" id="card-mapunits" data-tabs="map"><h2 id="mu-h">หน่วยงานในจังหวัด</h2><p class="n" id="mu-n">คลิกจังหวัดบนแผนที่เพื่อเลือก</p><div class="hx-tw" style="max-height:440px"><table id="mu-tb" data-source="line_units"><thead><tr><th>หน่วยงาน</th><th>ประเภท</th><th style="text-align:right">ผู้ครอง</th><th style="text-align:right">ว่าง (จ.18)</th><th style="text-align:right">ลาศึกษา</th><th style="text-align:right">ไม่ตรง จ.18</th></tr></thead><tbody></tbody></table></div></section>
+      <section class="hx-card w12" id="card-xsum" data-tabs="transfer"><h2>การถ่ายโอน รพ.สต. ให้ อบจ.</h2><p class="n" id="xs-n"></p><div class="mp-sum xs-sum" id="xs-sum"></div>
+        <div class="hx-tw" style="max-height:none"><table id="xs-tb" data-source="transfer_units"><thead><tr><th>จังหวัด</th><th>รพ.สต. ทั้งหมด</th><th>ถ่ายโอนแล้ว (ทั้งแห่ง)</th><th>ยังไม่ถ่ายโอน</th><th>ในนั้น: บุคลากรโอนบางส่วน</th><th>ข้าราชการที่โอน</th><th>พนักงานกระทรวงที่โอน</th><th>อื่น ๆ</th><th>รวมบุคลากรที่โอน</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+        <p class="n" style="margin-top:10px">รพ.สต. ทั้งหมด = ถ่ายโอนแล้วทั้งแห่ง + ที่ยังมีผู้ปฏิบัติงานสังกัด สธ. ณ วันที่ข้อมูล · นับตั้งแต่ข้อมูล 1 ก.ย. 2569 จึงไม่รวม รพ.สต. ที่ถ่ายโอนไปก่อนหน้านั้น (เช่น ปีงบ 2566) · "บุคลากรโอนบางส่วน" = มีบุคลากรโอนออก แต่หน่วยงานยังมีผู้ปฏิบัติงานอยู่ (นับรวมอยู่ใน "ยังไม่ถ่ายโอน")</p></section>
+      <section class="hx-card w12" id="card-xunits" data-tabs="transfer"><h2>รพ.สต. ที่ถ่ายโอน</h2><p class="n" id="xu-n"></p>
+        <div class="hx-tw" style="max-height:560px"><table id="xu-tb" data-source="transfer_units"><thead><tr><th>ข้อมูล ณ</th><th>วันที่มีผล</th><th>จังหวัด</th><th>อำเภอ</th><th>รพ.สต.</th><th>สถานะ</th><th>ข้าราชการ</th><th>พนักงานกระทรวง</th><th>อื่น ๆ</th><th>ที่มา</th></tr></thead><tbody></tbody></table></div>
+        <p class="n" style="margin-top:10px"><b>ระบุในไฟล์</b> = ไฟล์ จ.18 ระบุเหตุที่ตำแหน่งว่างว่าถ่ายโอนให้ อบจ. หรือไปเป็นพนักงาน/ลูกจ้างของราชการส่วนท้องถิ่น · <b>คาดว่าถ่ายโอน</b> = ตำแหน่งถูกตัดออกจาก จ.18 และไม่พบบุคคลนั้นในข้อมูลรอบถัดไป (ไฟล์ไม่ระบุเหตุผล ควรยืนยันกับ สสจ.) · ไม่มีข้อมูลรายบุคคลในหน้านี้</p></section>
       <section class="hx-card w12" id="card-table" data-tabs="lines retire">
         <h2>รายสายงาน</h2><p class="n">คลิกหัวคอลัมน์เพื่อเรียง</p>
         <input class="hx-search" id="q" type="search" placeholder="ค้นหาสายงาน" aria-label="ค้นหาสายงาน">
@@ -420,7 +439,7 @@
         </tr></thead><tbody></tbody></table></div>
       </section>
   </div>
-  <p class="hx-foot"><b>ตาม จ.18</b> = นับตามตำแหน่งที่สังกัด (มีตำแหน่งว่าง) · <b>ตามปฏิบัติจริง</b> = นับตามหน่วยงานที่ไปปฏิบัติงานจริง (เฉพาะผู้ครองตำแหน่ง) · "ไม่ตรง จ.18" = ปฏิบัติงานข้ามหน่วยงานจากที่สังกัด · รพ.ลำพูน จัดเป็น รพศ. · ไม่มีข้อมูลรายบุคคลในหน้านี้ · การถ่ายโอน รพ.สต. ให้ อบจ.: ลำปาง (ข้อมูล ณ 1 พ.ย. 2569) และเชียงใหม่ (ข้อมูล ณ 1 ธ.ค. 2569) ทำให้ตัวเลขลดลงจากรอบก่อนหน้า · ข้อควรระวังจากไฟล์ต้นทาง: อาจคลาดเคลื่อนจากการถ่ายโอน อบจ. การอัปเดตตำแหน่งเกษียณ และการย้าย–เลื่อนสลับกัน</p>
+  <p class="hx-foot"><b>ตาม จ.18</b> = นับตามตำแหน่งที่สังกัด (มีตำแหน่งว่าง) · <b>ตามปฏิบัติจริง</b> = นับตามหน่วยงานที่ไปปฏิบัติงานจริง (เฉพาะผู้ครองตำแหน่ง) · "ไม่ตรง จ.18" = ปฏิบัติงานข้ามหน่วยงานจากที่สังกัด · รพ.ลำพูน จัดเป็น รพศ. · ไม่มีข้อมูลรายบุคคลในหน้านี้ · การถ่ายโอน รพ.สต. ให้ อบจ. ทำให้ตัวเลขลดลงจากรอบก่อนหน้า (ดูเมนู "การถ่ายโอน") · ข้อควรระวังจากไฟล์ต้นทาง: อาจคลาดเคลื่อนจากการถ่ายโอน อบจ. การอัปเดตตำแหน่งเกษียณ และการย้าย–เลื่อนสลับกัน</p>
 </main>
 </div>
 <div class="hx-tip" id="hx-tip"></div>
@@ -1304,15 +1323,75 @@ dash.calc('line_delta', {
   }
   const visible = (id) => { const c = document.getElementById(id).closest('.hx-card'); return !c.hidden; };
 
+  // ---- การถ่ายโอน รพ.สต. ให้ อบจ. ----
+  const XRS = 'รพ.สต./สอ.';
+  const xRows = (S) => rowsOf('transfer_units').filter((r) => r.asof <= S.asof).map((r) => ({ ...r, gov: +r.gov, moph: +r.moph, other: +r.other }));
+  function xferNotes(box, S) {
+    const R = xRows(S).filter((r) => S.province === ALL || r.province === S.province);
+    const rounds = [...new Set(R.map((r) => r.asof))].sort().reverse();
+    box.replaceChildren(...rounds.map((a) => {
+      const by = d3.rollups(R.filter((r) => r.asof === a), (v) => ({
+        u: v.filter((r) => r.unit_type === XRS).length, w: v.filter((r) => r.unit_type === XRS && r.status === 'ทั้งแห่ง').length,
+        n: d3.sum(v, (r) => r.gov + r.moph + r.other), eff: d3.min(v, (r) => r.eff_date || undefined), sure: v.some((r) => r.basis === 'ระบุในไฟล์'),
+      }), (r) => r.province).sort((x, y) => y[1].n - x[1].n);
+      const d = el('div'); d.append('📌 ', el('b', null, 'ข้อมูล ณ ' + thDate(a)), ' — ถ่ายโอน รพ.สต. ให้ อบจ.: ');
+      by.forEach(([p, s], i) => {
+        if (i) d.append(' · ');
+        d.append(el('b', null, 'จ.' + p), ' ' + fmt(s.u) + ' แห่ง' + (s.w ? ' (ทั้งแห่ง ' + fmt(s.w) + ')' : '') + ' ' + fmt(s.n) + ' คน' + (s.eff ? ' มีผล ' + thDate(s.eff) : '') + (s.sure ? '' : ' (คาดว่า)'));
+      });
+      const lk = el('a', null, 'ดูรายชื่อ รพ.สต.'); lk.addEventListener('click', () => showTab('transfer')); d.append(' · ', lk);
+      return d;
+    }));
+    box.hidden = !rounds.length;
+  }
+  function drawXfer(S) {
+    if (tab !== 'transfer') return;
+    const R = xRows(S), last = new Map();
+    R.slice().sort((a, b) => (a.asof < b.asof ? -1 : 1)).forEach((r) => last.set(String(r.ucode), r));
+    const live = rowsOf('units').filter((r) => r.asof === S.asof && r.src === 'act' && r.unit_type === XRS && +r.hc > 0);
+    const liveSet = new Set(live.map((r) => String(r.ucode)));
+    const row = (p) => {
+      const inP = (r) => p === null || r.province === p;
+      const U = [...last.values()].filter((r) => r.unit_type === XRS && inP(r));
+      const whole = U.filter((r) => !liveSet.has(String(r.ucode))).length;
+      const remain = live.filter(inP).length;
+      const partial = U.filter((r) => liveSet.has(String(r.ucode))).length;
+      const P2 = R.filter(inP), g = d3.sum(P2, (r) => r.gov), m = d3.sum(P2, (r) => r.moph), o = d3.sum(P2, (r) => r.other);
+      return { p, total: remain + whole, whole, remain, partial, g, m, o, n: g + m + o };
+    };
+    const rows = PROVS.map(row), tot = row(null), cur = S.province === ALL ? tot : rows.find((r) => r.p === S.province) || tot;
+    document.getElementById('xs-n').textContent = 'สะสมถึงข้อมูล ณ ' + thDate(S.asof) + ' · ' + (S.province === ALL ? 'ทั้งเขต' : 'จ.' + S.province) + ' · คลิกจังหวัดในตารางเพื่อกรอง';
+    const sm = document.getElementById('xs-sum'); sm.replaceChildren();
+    const m = (t2, v, u) => { const d = el('div', 'm'); const vv = el('div', 'v', v); if (u) vv.append(el('small', null, u)); d.append(el('div', 't', t2), vv); sm.append(d); };
+    m('รพ.สต. ทั้งหมด', fmt(cur.total), 'แห่ง'); m('ถ่ายโอนแล้ว (ทั้งแห่ง)', fmt(cur.whole), 'แห่ง'); m('ยังไม่ถ่ายโอน', fmt(cur.remain), 'แห่ง');
+    m('ข้าราชการที่โอน', fmt(cur.g), 'คน'); m('พนักงานกระทรวงที่โอน', fmt(cur.m), 'คน'); if (cur.o) m('อื่น ๆ ที่โอน', fmt(cur.o), 'คน');
+    const tr = (r, isTot) => { const t = el('tr'); [isTot ? 'รวมทั้งเขต' : r.p, r.total, r.whole, r.remain, r.partial, r.g, r.m, r.o, r.n].forEach((v, i) => t.append(el('td', null, i ? (v ? fmt(v) : '—') : v))); return t; };
+    const tb = document.querySelector('#xs-tb tbody'); tb.replaceChildren();
+    rows.forEach((r) => { const t = tr(r); if (S.province === r.p) t.className = 'sel'; t.addEventListener('click', () => dash.setParams({ province: S.province === r.p ? ALL : r.p, unit: '' })); tb.append(t); });
+    document.querySelector('#xs-tb tfoot').replaceChildren(tr(tot, true));
+    ['xs-tb', 'xu-tb'].forEach((id) => document.getElementById(id).classList.toggle('no-other', !tot.o));
+    const L = R.filter((r) => S.province === ALL || r.province === S.province)
+      .sort((a, b) => (a.asof === b.asof ? a.province.localeCompare(b.province, 'th') || a.amphur.localeCompare(b.amphur, 'th') || a.unit.localeCompare(b.unit, 'th') : a.asof < b.asof ? 1 : -1));
+    document.getElementById('xu-n').textContent = fmt(L.length) + ' หน่วยงาน · บุคลากร ' + fmt(d3.sum(L, (r) => r.gov + r.moph + r.other)) + ' คน · เรียงจากรอบล่าสุด';
+    const ub = document.querySelector('#xu-tb tbody'); ub.replaceChildren();
+    const tag = (t2, c) => { const td = el('td'); td.append(el('span', 'xs-tag ' + c, t2)); return td; };
+    const num = (v) => el('td', null, v ? fmt(v) : '—');
+    L.forEach((r) => {
+      const t = el('tr');
+      t.append(el('td', null, thDate(r.asof)), el('td', null, r.eff_date ? thDate(r.eff_date) : '—'), el('td', null, r.province), el('td', null, r.amphur),
+        el('td', null, r.unit + (r.unit_type === XRS ? '' : ' (' + r.unit_type + ')')), tag(r.status, r.status === 'ทั้งแห่ง' ? 'w' : 'p'),
+        num(r.gov), num(r.moph), num(r.other), tag(r.basis === 'ระบุในไฟล์' ? 'ระบุในไฟล์' : 'คาดว่าถ่ายโอน', r.basis === 'ระบุในไฟล์' ? 'w' : 'g'));
+      ub.append(t);
+    });
+  }
   function draw() {
     const S = P(), where = W(S), c = SC(S), ok = inScope(S, c), isVac = S.src === 'j18';
     drawFilters(S);
     const U = S.unit ? rowsOf('units').find((r) => String(r.ucode) === S.unit && r.asof === S.asof && r.src === S.src) || rowsOf('units').find((r) => String(r.ucode) === S.unit) : null;
     document.getElementById('sub-asof').textContent = thDate(S.asof);
     const xn = document.getElementById('xnote');
-    const notes = rowsOf('notes').filter((n) => n.asof <= S.asof && (S.province === ALL || n.province === S.province)).sort((a, b) => (a.asof < b.asof ? 1 : -1));
-    xn.replaceChildren(...notes.map((n) => { const d = el('div'); d.append('📌 ', el('b', null, 'ข้อมูล ณ ' + thDate(n.asof) + ' · ' + n.title), ' — ' + n.text); return d; }));
-    xn.hidden = !notes.length;
+    xferNotes(xn, S);
+    drawXfer(S);
     const upEl = document.getElementById('sub-up'), snap = rowsOf('snapshots').find((r) => r.asof === S.asof);
     upEl.setAttribute('data-where', 'asof=' + S.asof); upEl.textContent = snap ? thDate(snap.uploaded) : '—';
     const scopeTxt = (S.unit ? (U ? U.unit : 'หน่วยงานที่เลือก') : (S.province === ALL ? 'ทั้งเขต' : 'จ.' + S.province) + (S.utype === ALL ? '' : ' · ' + S.utype + ' ทุกแห่ง')) + (S.ptype === ALL ? '' : ' · ' + S.ptype);
@@ -1592,5 +1671,5 @@ dash.calc('line_delta', {
 })();
 </script>
 </div>
-<script>window.addEventListener('load',()=>dash.__load({"facts": "facts.csv", "lines": "lines.csv", "retire": "retire.csv", "units": "units.csv", "docs": "docs.csv", "snapshots": "snapshots.json", "doc_rounds": "doc_rounds.json", "mapgeo": "mapgeo.json", "notes": "notes.json", "facts_u_20260901": "facts_u_20260901.csv", "facts_u_20261001": "facts_u_20261001.csv", "facts_u_20261101": "facts_u_20261101.csv", "facts_u_20261201": "facts_u_20261201.csv", "lines_u_20260901": "lines_u_20260901.csv", "lines_u_20261001": "lines_u_20261001.csv", "lines_u_20261101": "lines_u_20261101.csv", "lines_u_20261201": "lines_u_20261201.csv", "retire_u_20260901": "retire_u_20260901.csv", "retire_u_20261001": "retire_u_20261001.csv", "retire_u_20261101": "retire_u_20261101.csv", "retire_u_20261201": "retire_u_20261201.csv"}));</script>
+<script>window.addEventListener('load',()=>dash.__load({"facts": "facts.csv", "lines": "lines.csv", "retire": "retire.csv", "units": "units.csv", "docs": "docs.csv", "snapshots": "snapshots.json", "doc_rounds": "doc_rounds.json", "mapgeo": "mapgeo.json", "transfer_units": "transfer_units.csv", "facts_u_20260901": "facts_u_20260901.csv", "facts_u_20261001": "facts_u_20261001.csv", "facts_u_20261101": "facts_u_20261101.csv", "facts_u_20261201": "facts_u_20261201.csv", "lines_u_20260901": "lines_u_20260901.csv", "lines_u_20261001": "lines_u_20261001.csv", "lines_u_20261101": "lines_u_20261101.csv", "lines_u_20261201": "lines_u_20261201.csv", "retire_u_20260901": "retire_u_20260901.csv", "retire_u_20261001": "retire_u_20261001.csv", "retire_u_20261101": "retire_u_20261101.csv", "retire_u_20261201": "retire_u_20261201.csv"}));</script>
 </body></html>
