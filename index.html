@@ -403,7 +403,7 @@
 </div>
 <div class="hx-tip" id="hx-tip"></div>
 <script>
-const ROUNDS = ['20260901', '20261001', '20261101'];
+const ROUNDS = ['20260901', '20261001', '20261101', '20261201'];
 dash.calc('facts_u', { title: 'บุคลากรตามมิติ รายหน่วยงาน (ทุกรอบ)', description: 'รวมไฟล์รายหน่วยงานแยกรอบ (facts_u_ปปปปดดวว) ของทุกรอบข้อมูลเข้าด้วยกัน', inputs: ROUNDS.map((r) => 'facts_u_' + r), fn: (...rounds) => rounds.flat() });
 dash.calc('lines_u', { title: 'รายสายงาน รายหน่วยงาน (ทุกรอบ)', description: 'รวมไฟล์รายสายงานรายหน่วยงานแยกรอบ (lines_u_ปปปปดดวว) ของทุกรอบข้อมูลเข้าด้วยกัน', inputs: ROUNDS.map((r) => 'lines_u_' + r), fn: (...rounds) => rounds.flat() });
 dash.calc('retire_u', { title: 'เกษียณรายปีงบ รายหน่วยงาน (ทุกรอบ)', description: 'รวมไฟล์เกษียณรายหน่วยงานแยกรอบ (retire_u_ปปปปดดวว) ของทุกรอบข้อมูลเข้าด้วยกัน', inputs: ROUNDS.map((r) => 'retire_u_' + r), fn: (...rounds) => rounds.flat() });
@@ -1564,5 +1564,5 @@ dash.calc('line_delta', {
 })();
 </script>
 </div>
-<script>window.addEventListener('load',()=>dash.__load({"facts": "facts.csv", "lines": "lines.csv", "retire": "retire.csv", "units": "units.csv", "docs": "docs.csv", "snapshots": "snapshots.json", "doc_rounds": "doc_rounds.json", "mapgeo": "mapgeo.json", "facts_u_20260901": "facts_u_20260901.csv", "facts_u_20261001": "facts_u_20261001.csv", "facts_u_20261101": "facts_u_20261101.csv", "lines_u_20260901": "lines_u_20260901.csv", "lines_u_20261001": "lines_u_20261001.csv", "lines_u_20261101": "lines_u_20261101.csv", "retire_u_20260901": "retire_u_20260901.csv", "retire_u_20261001": "retire_u_20261001.csv", "retire_u_20261101": "retire_u_20261101.csv"}));</script>
+<script>window.addEventListener('load',()=>dash.__load({"facts": "facts.csv", "lines": "lines.csv", "retire": "retire.csv", "units": "units.csv", "docs": "docs.csv", "snapshots": "snapshots.json", "doc_rounds": "doc_rounds.json", "mapgeo": "mapgeo.json", "facts_u_20260901": "facts_u_20260901.csv", "facts_u_20261001": "facts_u_20261001.csv", "facts_u_20261101": "facts_u_20261101.csv", "facts_u_20261201": "facts_u_20261201.csv", "lines_u_20260901": "lines_u_20260901.csv", "lines_u_20261001": "lines_u_20261001.csv", "lines_u_20261101": "lines_u_20261101.csv", "lines_u_20261201": "lines_u_20261201.csv", "retire_u_20260901": "retire_u_20260901.csv", "retire_u_20261001": "retire_u_20261001.csv", "retire_u_20261101": "retire_u_20261101.csv", "retire_u_20261201": "retire_u_20261201.csv"}));</script>
 </body></html>
