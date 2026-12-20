@@ -423,9 +423,9 @@
       <section class="hx-card w12" id="card-xsum" data-tabs="transfer"><h2>การถ่ายโอน รพ.สต. ให้ อบจ.</h2><p class="n" id="xs-n"></p><div class="mp-sum xs-sum" id="xs-sum"></div>
         <div class="hx-tw" style="max-height:none"><table id="xs-tb" data-source="transfer_units"><thead><tr><th>จังหวัด</th><th>รพ.สต. ทั้งหมด</th><th>ถ่ายโอนแล้ว (ทั้งแห่ง)</th><th>ยังไม่ถ่ายโอน</th><th>ในนั้น: บุคลากรโอนบางส่วน</th><th>ข้าราชการที่โอน</th><th>พนักงานกระทรวงที่โอน</th><th>อื่น ๆ</th><th>รวมบุคลากรที่โอน</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
         <p class="n" style="margin-top:10px">รพ.สต. ทั้งหมด = ถ่ายโอนแล้วทั้งแห่ง + ที่ยังมีผู้ปฏิบัติงานสังกัด สธ. ณ วันที่ข้อมูล · นับตั้งแต่ข้อมูล 1 ก.ย. 2569 จึงไม่รวม รพ.สต. ที่ถ่ายโอนไปก่อนหน้านั้น (เช่น ปีงบ 2566) · "บุคลากรโอนบางส่วน" = มีบุคลากรโอนออก แต่หน่วยงานยังมีผู้ปฏิบัติงานอยู่ (นับรวมอยู่ใน "ยังไม่ถ่ายโอน")</p></section>
-      <section class="hx-card w12" id="card-xunits" data-tabs="transfer"><h2>รพ.สต. ที่ถ่ายโอน</h2><p class="n" id="xu-n"></p>
-        <div class="hx-tw" style="max-height:560px"><table id="xu-tb" data-source="transfer_units"><thead><tr><th>ข้อมูล ณ</th><th>วันที่มีผล</th><th>จังหวัด</th><th>อำเภอ</th><th>รพ.สต.</th><th>สถานะ</th><th>ข้าราชการ</th><th>พนักงานกระทรวง</th><th>อื่น ๆ</th><th>ที่มา</th></tr></thead><tbody></tbody></table></div>
-        <p class="n" style="margin-top:10px"><b>ระบุในไฟล์</b> = ไฟล์ จ.18 ระบุเหตุที่ตำแหน่งว่างว่าถ่ายโอนให้ อบจ. หรือไปเป็นพนักงาน/ลูกจ้างของราชการส่วนท้องถิ่น · <b>คาดว่าถ่ายโอน</b> = ตำแหน่งถูกตัดออกจาก จ.18 และไม่พบบุคคลนั้นในข้อมูลรอบถัดไป (ไฟล์ไม่ระบุเหตุผล ควรยืนยันกับ สสจ.) · ไม่มีข้อมูลรายบุคคลในหน้านี้</p></section>
+      <section class="hx-card w12" id="card-xunits" data-tabs="transfer"><h2>หน่วยงานที่มีบุคลากรถ่ายโอน</h2><p class="n" id="xu-n"></p>
+        <div class="hx-tw" style="max-height:560px"><table id="xu-tb" data-source="transfer_units"><thead><tr><th>ข้อมูล ณ</th><th>วันที่มีผล</th><th>จังหวัด</th><th>อำเภอ</th><th>หน่วยงาน</th><th>สถานะ</th><th>ข้าราชการ</th><th>พนักงานกระทรวง</th><th>อื่น ๆ</th><th>ที่มา</th></tr></thead><tbody></tbody></table></div>
+        <p class="n" style="margin-top:10px"><b>ระบุในไฟล์</b> = ไฟล์ จ.18 ระบุเหตุที่ตำแหน่งว่างว่าถ่ายโอนให้ อบจ. หรือไปเป็นพนักงาน/ลูกจ้างของราชการส่วนท้องถิ่น · <b>ให้โอน</b> = ตำแหน่งว่างลงด้วยเหตุ "ให้โอน" (ไฟล์ไม่ระบุปลายทาง อาจรวมการโอนไปหน่วยงานรัฐอื่นตามปกติ) · <b>คาดว่าถ่ายโอน</b> = ตำแหน่งถูกตัดออกจาก จ.18 และไม่พบบุคคลนั้นในข้อมูลรอบถัดไป (ไฟล์ไม่ระบุเหตุผล ควรยืนยันกับ สสจ.) · ไม่มีข้อมูลรายบุคคลในหน้านี้</p></section>
       <section class="hx-card w12" id="card-table" data-tabs="lines retire">
         <h2>รายสายงาน</h2><p class="n">คลิกหัวคอลัมน์เพื่อเรียง</p>
         <input class="hx-search" id="q" type="search" placeholder="ค้นหาสายงาน" aria-label="ค้นหาสายงาน">
@@ -1332,12 +1332,12 @@ dash.calc('line_delta', {
     box.replaceChildren(...rounds.map((a) => {
       const by = d3.rollups(R.filter((r) => r.asof === a), (v) => ({
         u: v.filter((r) => r.unit_type === XRS).length, w: v.filter((r) => r.unit_type === XRS && r.status === 'ทั้งแห่ง').length,
-        n: d3.sum(v, (r) => r.gov + r.moph + r.other), eff: d3.min(v, (r) => r.eff_date || undefined), sure: v.some((r) => r.basis === 'ระบุในไฟล์'),
+        n: d3.sum(v, (r) => r.gov + r.moph + r.other), eff: d3.min(v, (r) => r.eff_date || undefined), sure: v.some((r) => r.basis.includes('ระบุในไฟล์')),
       }), (r) => r.province).sort((x, y) => y[1].n - x[1].n);
       const d = el('div'); d.append('📌 ', el('b', null, 'ข้อมูล ณ ' + thDate(a)), ' — ถ่ายโอน รพ.สต. ให้ อบจ.: ');
       by.forEach(([p, s], i) => {
         if (i) d.append(' · ');
-        d.append(el('b', null, 'จ.' + p), ' ' + fmt(s.u) + ' แห่ง' + (s.w ? ' (ทั้งแห่ง ' + fmt(s.w) + ')' : '') + ' ' + fmt(s.n) + ' คน' + (s.eff ? ' มีผล ' + thDate(s.eff) : '') + (s.sure ? '' : ' (คาดว่า)'));
+        d.append(el('b', null, 'จ.' + p), ' ' + (s.u ? fmt(s.u) + ' แห่ง' + (s.w ? ' (ทั้งแห่ง ' + fmt(s.w) + ')' : '') + ' ' : '') + fmt(s.n) + ' คน' + (s.eff ? ' มีผล ' + thDate(s.eff) : '') + (s.sure ? '' : ' (คาดว่า)'));
       });
       const lk = el('a', null, 'ดูรายชื่อ รพ.สต.'); lk.addEventListener('click', () => showTab('transfer')); d.append(' · ', lk);
       return d;
@@ -1376,11 +1376,13 @@ dash.calc('line_delta', {
     const ub = document.querySelector('#xu-tb tbody'); ub.replaceChildren();
     const tag = (t2, c) => { const td = el('td'); td.append(el('span', 'xs-tag ' + c, t2)); return td; };
     const num = (v) => el('td', null, v ? fmt(v) : '—');
+    const BT = { 'ระบุในไฟล์': ['ระบุในไฟล์', 'w'], 'ให้โอน': ['ให้โอน', 'p'], 'ตำแหน่งถูกตัดออก': ['คาดว่าถ่ายโอน', 'g'] };
+    const basisTd = (b) => { const td = el('td'); String(b).split('|').forEach((k, i) => { const [t2, c] = BT[k] || [k, 'p']; if (i) td.append(' '); td.append(el('span', 'xs-tag ' + c, t2)); }); return td; };
     L.forEach((r) => {
       const t = el('tr');
       t.append(el('td', null, thDate(r.asof)), el('td', null, r.eff_date ? thDate(r.eff_date) : '—'), el('td', null, r.province), el('td', null, r.amphur),
-        el('td', null, r.unit + (r.unit_type === XRS ? '' : ' (' + r.unit_type + ')')), tag(r.status, r.status === 'ทั้งแห่ง' ? 'w' : 'p'),
-        num(r.gov), num(r.moph), num(r.other), tag(r.basis === 'ระบุในไฟล์' ? 'ระบุในไฟล์' : 'คาดว่าถ่ายโอน', r.basis === 'ระบุในไฟล์' ? 'w' : 'g'));
+        el('td', null, r.unit), tag(r.status, r.status === 'ทั้งแห่ง' ? 'w' : 'p'),
+        num(r.gov), num(r.moph), num(r.other), basisTd(r.basis));
       ub.append(t);
     });
   }
