@@ -273,6 +273,32 @@
 .cmp-chip button:hover{color:var(--ink)}
 .cmp-empty{color:var(--mut);font-size:13px}
 .hx .hx-btn:disabled{opacity:.45;cursor:default}
+.cmp-tw{max-height:none}
+.hx .cmp-tb{min-width:560px}
+.hx .cmp-tb th,.hx .cmp-tb td{padding:8px 10px;white-space:nowrap;font-variant-numeric:tabular-nums;vertical-align:top}
+.hx .cmp-tb th:first-child,.hx .cmp-tb td:first-child{position:sticky;left:0;z-index:1;background:var(--card);white-space:normal;min-width:10rem}
+.hx .cmp-tb th:first-child{z-index:2}
+.hx .cmp-tb tbody tr:nth-child(even) td:first-child{background:var(--soft)}
+.hx .cmp-tb th .u{display:flex;align-items:center;justify-content:flex-end;gap:6px;color:var(--ink)}
+.hx .cmp-tb th .u i{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.hx .cmp-tb th small{display:block;font-weight:400}
+.hx .cmp-tb td .big{font-weight:700;color:var(--ink);font-size:14px}
+.hx .cmp-tb td .pc{color:var(--mut);font-size:11.5px;margin-left:4px}
+.hx .cmp-tb td .chip{margin-left:6px;font-size:10.5px}
+.hx .cmp-tb td .lbl small{display:block;color:var(--mut);font-size:11px}
+.hx .cmp-tb td.zero{color:var(--mut)}
+.hx .cmp-tb td.hi{background:color-mix(in srgb,var(--acc) 14%,var(--card))}
+.hx .cmp-tb td.lo{background:color-mix(in srgb,#0EA5E9 13%,var(--card))}
+.hx .cmp-tb td .tag{display:block;font-size:10.5px;font-weight:600;color:var(--mut)}
+.hx .cmp-tb caption{caption-side:top;text-align:left;font-size:11.5px;color:var(--mut);padding:0 0 6px}
+.cmp-srow{display:grid;grid-template-columns:minmax(8rem,13rem) minmax(0,1fr);gap:12px;align-items:center;margin-bottom:10px}
+.cmp-srow b{font-size:13px;color:var(--ink)}
+.cmp-srow .foot{font-size:11.5px;color:var(--mut)}
+.cmp-sbar{display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--soft)}
+.cmp-sbar span{height:100%}
+.cmp-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--mut);margin-top:4px}
+.cmp-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+@media (max-width:640px){.cmp-srow{grid-template-columns:1fr;gap:4px}}
 </style>
 <div class="hx" id="hx" data-theme="light">
 <aside class="hx-side">
@@ -1448,7 +1474,7 @@ dash.calc('line_delta', {
   let dimT = 0; new MutationObserver(() => { clearTimeout(dimT); dimT = setTimeout(dimify, 0); }).observe(document.getElementById('grid'), { childList: true, subtree: true });
 
   // ---- compare tab ----
-  let cmpSel = [], cmpHits = [], cmpCur = 0, cmpAll = false, cmpLq = '';
+  let cmpSel = [], cmpHits = [], cmpCur = 0, cmpAll = false;
   (() => { const h = new URLSearchParams((location.hash || '').slice(1).split('&').slice(1).join('&')); if (h.get('u')) cmpSel = h.get('u').split(',').filter(Boolean).slice(0, 4); })();
   const cmpHash = () => { if (tab === 'compare') history.replaceState(null, '', '#tab-compare' + (cmpSel.length ? '&u=' + cmpSel.join(',') : '')); else if ((location.hash || '').startsWith('#tab-compare')) history.replaceState(null, '', '#tab-' + tab); };
   const cmpUnits = (S) => { const m = new Map(); for (const r of rowsOf('units')) if (r.asof === S.asof && (!m.has(String(r.ucode)) || r.src === S.src)) m.set(String(r.ucode), r); return m; };
@@ -1491,6 +1517,114 @@ dash.calc('line_delta', {
     const full = cmpSel.length >= 4; cmpQ.disabled = full; cmpQ.placeholder = full ? 'เลือกครบ 4 หน่วยงานแล้ว' : '+ พิมพ์ชื่อหน่วยงานเพื่อเพิ่ม';
     const simB = document.getElementById('cmp-similar'); simB.disabled = cmpSel.length !== 1;
     simB.title = cmpSel.length === 1 ? 'เติมหน่วยงานประเภทเดียวกัน จังหวัดเดียวกัน ที่จำนวนคนใกล้เคียง ' + cmpInfo(cmpSel[0]).unit : 'เลือกหน่วยงาน 1 แห่งก่อน';
+    cmpKpi(S); cmpPt(S); cmpLines(S); cmpDocs(S);
+  }
+  const cmpHead = (first) => { const tr = el('tr'); tr.append(el('th', null, first || '')); cmpSel.forEach((u, i) => { const x = cmpInfo(u), th = el('th'), d = el('div', 'u'); d.append(sw(C(i)), x.unit); th.append(d, el('small', null, x.unit_type + ' · ' + x.province)); tr.append(th); }); const h = el('thead'); h.append(tr); return h; };
+  const cmpEmpty = (tb, msg) => { const tr = el('tr'), td = el('td', 'zero', msg); td.colSpan = 5; tr.append(td); const b = el('tbody'); b.append(tr); tb.replaceChildren(b); };
+  const cmpDocTot = (u, a, S) => rowsOf('doc_spec').filter((r) => r.asof === a && r.src === S.src && r.scope === 'u|' + u && r.ptype === S.ptype && r.level === 'total');
+  function cmpKpi(S) {
+    const tb = document.getElementById('cmp-kpi');
+    if (!cmpSel.length) { cmpEmpty(tb, 'เลือกหน่วยงานอย่างน้อย 1 แห่งเพื่อเริ่มเปรียบเทียบ'); return; }
+    const K = (u, src, t = S.ptype) => rowsOf('kpi_u').find((r) => r.asof === S.asof && r.src === src && String(r.ucode) === u && r.ptype === t);
+    const F = (u, dim) => rowsOf('facet_u').filter((r) => r.asof === S.asof && r.src === S.src && String(r.ucode) === u && r.ptype === S.ptype && r.dim === dim);
+    const sum = (a) => a.reduce((x, r) => x + r.n, 0), rate = (a, b) => (b ? a / b : null);
+    let noPrev = false;
+    const M = cmpSel.map((u) => {
+      const k = K(u, S.src); if (!k) return null;
+      const j = K(u, 'j18'), all = K(u, S.src, ALL), gov = K(u, S.src, 'ข้าราชการ');
+      if (!k.prev_asof) noPrev = true;
+      const sex = F(u, 'gender'), lv = F(u, 'level');
+      const hiLv = sum(lv.filter((r) => r.key === 'ชำนาญการพิเศษ' || r.key === 'เชี่ยวชาญขึ้นไป'));
+      const docN = sum(cmpDocTot(u, S.asof, S)), hasDoc = rowsOf('doc_spec').some((r) => r.asof === S.asof);
+      const docP = k.prev_asof ? cmpDocTot(u, k.prev_asof, S) : [];
+      return [
+        { n: k.hc, d: k.d_hc, up: true, cmp: k.hc },
+        j ? { n: j.vacant, p: j.vac_rate, d: j.d_vacant, up: false, cmp: j.vac_rate } : { na: true },
+        { n: k.leave, p: k.leave_rate, d: k.d_leave, up: false, cmp: k.leave_rate },
+        { n: k.cross, p: rate(k.cross, k.hc), d: k.d_cross, up: false, cmp: rate(k.cross, k.hc) },
+        { n: k.retire5, p: k.retire5_rate, d: k.d_retire5, up: false, cmp: k.retire5_rate },
+        hasDoc ? { n: docN, d: docP.length || (k.prev_asof && rowsOf('doc_spec').some((r) => r.asof === k.prev_asof)) ? docN - sum(docP) : null, up: true, cmp: docN } : { na: true },
+        { p: rate(gov ? gov.hc : 0, all ? all.hc : 0), only: true },
+        { p: rate(sum(sex.filter((r) => r.key === 'หญิง')), sum(sex)), only: true },
+        { p: rate(hiLv, sum(lv)), only: true },
+      ].map((x) => (x.only ? { ...x, cmp: x.p } : x));
+    });
+    const ROWS = [
+      ['บุคลากร (ผู้ครองตำแหน่ง)', S.src === 'act' ? 'นับตามที่ปฏิบัติงานจริง' : 'นับตามตำแหน่งที่สังกัด'], ['ตำแหน่งว่าง', 'ตาม จ.18 · % ของตำแหน่งทั้งหมด'], ['ลาศึกษา', '% ของผู้ครอง'],
+      ['ไม่ตรง จ.18 (ข้ามหน่วยงาน)', '% ของผู้ครอง'], ['เกษียณใน 5 ปีงบ', 'ปีงบ 2570–2574 · % ของผู้ครอง'], ['นายแพทย์', 'รวมผู้ไม่มีวุฒิบัตรสาขา'],
+      ['สัดส่วนข้าราชการ', '% ของผู้ครองทุกประเภท'], ['สัดส่วนเพศหญิง', ''], ['ชำนาญการพิเศษขึ้นไป', '% ของผู้ที่มีระดับตำแหน่ง (ข้าราชการ)'],
+    ];
+    const body = el('tbody');
+    ROWS.forEach(([lab, sub], ri) => {
+      const vals = M.filter((m) => m && !m[ri].na && m[ri].cmp != null).map((m) => m[ri].cmp);
+      const mx = Math.max(...vals), mn = Math.min(...vals), diff = vals.length > 1 && mx !== mn;
+      const tr = el('tr'), l = el('td'), lb = el('div', 'lbl', lab); lb.append(el('small', null, sub)); l.append(lb); tr.append(l);
+      M.forEach((m) => {
+        if (!m) { tr.append(el('td', 'zero', ri === 0 ? 'ไม่มีข้อมูลรอบนี้' : '—')); return; }
+        const x = m[ri]; if (x.na || (x.only && x.p == null)) { tr.append(el('td', 'zero', '—')); return; }
+        const cls = diff && x.cmp === mx ? 'hi' : diff && x.cmp === mn ? 'lo' : '', td = el('td', cls);
+        if (x.only) td.append(el('span', 'big', pct(x.p)));
+        else { td.append(el('span', 'big', fmt(x.n))); if (x.p != null) td.append(el('span', 'pc', pct(x.p))); if (x.d != null) td.append(chip(x.d, x.up)); }
+        if (cls) td.append(el('span', 'tag', cls === 'hi' ? 'สูงสุด' : 'ต่ำสุด'));
+        tr.append(td);
+      });
+      body.append(tr);
+    });
+    const cap = el('caption', null, 'พื้นส้ม = สูงสุด · พื้นฟ้า = ต่ำสุด ในกลุ่มที่เลือก (เทียบด้วย % เมื่อมี) · ' + (noPrev ? 'ไม่มีรอบก่อนให้เทียบ' : 'ป้ายสี = เปลี่ยนจากรอบก่อน (เขียว = ดีขึ้น, แดง = แย่ลง)'));
+    tb.replaceChildren(cap, cmpHead(), body);
+  }
+  function cmpPt(S) {
+    const box = document.getElementById('cmp-pt');
+    if (!cmpSel.length) { box.replaceChildren(); return; }
+    const rows = cmpSel.map((u) => {
+      const x = cmpInfo(u), R = PTYPES.map((t) => { const k = rowsOf('kpi_u').find((r) => r.asof === S.asof && r.src === S.src && String(r.ucode) === u && r.ptype === t); return k ? k.hc : 0; });
+      const tot = R.reduce((a, b) => a + b, 0), d = el('div', 'cmp-srow'), h = el('div'); h.append(el('b', null, x.unit), el('div', 'foot', tot ? fmt(tot) + ' คน' : 'ไม่มีข้อมูลรอบนี้'));
+      const bar = el('div', 'cmp-sbar');
+      R.forEach((v, i) => { if (!v) return; const sp = el('span'); sp.style.width = (100 * v / tot) + '%'; sp.style.background = C(i); sp.addEventListener('mousemove', (ev) => showTip(ev, box, x.unit, [[C(i), PTYPES[i], fmt(v) + ' คน · ' + pct(v / tot)]])); sp.addEventListener('mouseleave', hide); bar.append(sp); });
+      d.append(h, bar); return d;
+    });
+    const lg = el('div', 'cmp-legend'); PTYPES.forEach((t, i) => { const s2 = el('span'); s2.append(sw(C(i)), t); lg.append(s2); });
+    box.replaceChildren(...rows, lg);
+  }
+  const cmpLq = document.getElementById('cmp-lq'), cmpMore = document.getElementById('cmp-more');
+  cmpLq.addEventListener('input', () => cmpLines(P()));
+  cmpMore.addEventListener('click', () => { cmpAll = !cmpAll; cmpLines(P()); });
+  function cmpLines(S) {
+    const tb = document.getElementById('cmp-lines'), j = S.src === 'j18';
+    document.getElementById('cmp-lhint').textContent = (j ? 'ตัวเลขหนา = ผู้ครอง · "ว่าง" = ตำแหน่งว่าง' : 'จำนวนผู้ปฏิบัติงานจริงต่อสายงาน') + ' · "เกษียณ" = เกษียณใน 5 ปีงบ · "—" = ไม่มีคน · เรียงตามจำนวนรวมของหน่วยงานที่เลือก';
+    if (!cmpSel.length) { tb.replaceChildren(); cmpMore.hidden = true; return; }
+    const L = cmpSel.map((u) => new Map(rowsOf('line_u').filter((r) => r.asof === S.asof && r.src === S.src && String(r.ucode) === u && r.ptype === S.ptype).map((r) => [r.line, r])));
+    const tot = (l) => L.reduce((a, m) => a + (m.get(l) ? m.get(l).filled + m.get(l).vacant : 0), 0);
+    const q = cmpLq.value.trim();
+    let names = [...new Set(L.flatMap((m) => [...m.keys()]))].filter((l) => tot(l) > 0).sort((a, b) => tot(b) - tot(a) || a.localeCompare(b, 'th'));
+    if (q) names = names.filter((l) => l.includes(q));
+    const n = names.length, show = cmpAll || q ? names : names.slice(0, 15), body = el('tbody');
+    if (!n) { cmpEmpty(tb, q ? 'ไม่พบสายงานที่ค้นหา' : 'ไม่มีข้อมูลสายงานในรอบนี้'); cmpMore.hidden = true; return; }
+    for (const l of show) {
+      const tr = el('tr'); tr.append(el('td', null, l));
+      for (const m of L) {
+        const v = m.get(l); if (!v || (!v.filled && !v.vacant)) { tr.append(el('td', 'zero', '—')); continue; }
+        const td = el('td'); td.append(el('span', 'big', fmt(v.filled)));
+        if (j && v.vacant) td.append(el('span', 'pc', 'ว่าง ' + fmt(v.vacant)));
+        if (v.retire5) td.append(el('span', 'pc', 'เกษียณ ' + fmt(v.retire5)));
+        tr.append(td);
+      }
+      body.append(tr);
+    }
+    tb.replaceChildren(cmpHead(n + ' สายงาน'), body);
+    cmpMore.hidden = !!q || n <= 15; cmpMore.textContent = cmpAll ? 'แสดงเฉพาะ 15 อันดับแรก' : 'แสดงทั้งหมด (' + n + ' สายงาน)';
+  }
+  function cmpDocs(S) {
+    const tb = document.getElementById('cmp-docs');
+    if (!cmpSel.length) { tb.replaceChildren(); return; }
+    if (!rowsOf('doc_spec').some((r) => r.asof === S.asof)) { cmpEmpty(tb, 'ไม่มีข้อมูลแพทย์ของรอบ ' + thDate(S.asof)); return; }
+    const D = cmpSel.map((u) => new Map(rowsOf('doc_spec').filter((r) => r.asof === S.asof && r.src === S.src && r.scope === 'u|' + u && r.ptype === S.ptype && r.level === 'group' && r.group !== 'ไม่มีวุฒิบัตรสาขา').map((r) => [r.group, r.n])));
+    const tot = (g) => D.reduce((a, m) => a + (m.get(g) || 0), 0);
+    const gs = [...new Set(D.flatMap((m) => [...m.keys()]))].filter((g) => tot(g) > 0).sort((a, b) => tot(b) - tot(a));
+    if (!gs.length) { cmpEmpty(tb, 'หน่วยงานที่เลือกไม่มีแพทย์ที่มีวุฒิบัตรสาขา'); return; }
+    const body = el('tbody');
+    for (const g of gs) { const tr = el('tr'); tr.append(el('td', null, g)); D.forEach((m) => { const v = m.get(g); if (v) { const td = el('td'); td.append(el('span', 'big', fmt(v))); tr.append(td); } else tr.append(el('td', 'zero', '—')); }); body.append(tr); }
+    tb.replaceChildren(cmpHead('สาขาหลัก'), body);
   }
   dash.onData(() => { draw(); drawDoc(P()); drawCmp(P()); });
 })();
