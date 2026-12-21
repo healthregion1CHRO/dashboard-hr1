@@ -255,6 +255,24 @@
 @media (max-width:1150px){.hx-hstats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:860px){.hx{grid-template-columns:1fr}.hx-side{flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px;min-height:0;gap:10px}.hx-nav.hx-tabs{flex-direction:row;overflow-x:auto;flex-wrap:nowrap;max-width:100%}.hx-nav button{padding:8px 10px;white-space:nowrap}.hx-side-foot{margin:0}}
 @media (max-width:560px){.hx-hstats{grid-template-columns:1fr}}
+
+/* ===== compare tab ===== */
+.cmp-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.cmp-bar .hx-search{margin:0;width:min(100%,20rem)}
+.cmp-pick{position:relative;flex:0 1 20rem;min-width:0}
+.cmp-dd{position:absolute;z-index:20;top:calc(100% + 4px);left:0;width:min(22rem,85vw);max-height:300px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh-hi);display:none}
+.cmp-dd.open{display:block}
+.cmp-dd div{padding:7px 12px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--ink)}
+.cmp-dd div.act,.cmp-dd div:hover{background:var(--soft)}
+.cmp-dd small{color:var(--mut)}
+.cmp-chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.cmp-chip{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:4px 5px 4px 12px;background:var(--soft);border:1px solid var(--line);font-weight:600;font-size:13px;color:var(--ink)}
+.cmp-chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.cmp-chip small{color:var(--mut);font-weight:400}
+.cmp-chip button{all:unset;cursor:pointer;width:22px;height:22px;border-radius:50%;text-align:center;line-height:22px;color:var(--mut);background:var(--card)}
+.cmp-chip button:hover{color:var(--ink)}
+.cmp-empty{color:var(--mut);font-size:13px}
+.hx .hx-btn:disabled{opacity:.45;cursor:default}
 </style>
 <div class="hx" id="hx" data-theme="light">
 <aside class="hx-side">
@@ -266,6 +284,7 @@
         <button role="tab" data-tab="lines" id="tab-lines"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span>สายงาน</span></button>
         <button role="tab" data-tab="doctors" id="tab-doctors"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v6a6 6 0 0 0 12 0V3"/><path d="M12 15v2a4 4 0 0 0 8 0v-3"/><circle cx="20" cy="12" r="2"/></svg><span>แพทย์เฉพาะทาง</span></button>
         <button role="tab" data-tab="retire" id="tab-retire"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>เกษียณ</span></button>
+        <button role="tab" data-tab="compare" id="tab-compare"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="10" width="4" height="10" rx="1"/><rect x="10" y="5" width="4" height="15" rx="1"/><rect x="17" y="13" width="4" height="7" rx="1"/></svg><span>เปรียบเทียบ</span></button>
       </nav>
   <div class="hx-side-foot"><div class="hx-theme" role="group" aria-label="ธีม"><button data-theme="light" title="สว่าง">☀️ สว่าง</button><button data-theme="dark" title="มืด">🌙 มืด</button></div></div>
 </aside>
@@ -364,6 +383,23 @@
           <th data-field="retire5"><button data-s="retire5">เกษียณ 2570–74</button></th>
         </tr></thead><tbody></tbody></table></div>
       </section>
+      <section class="hx-card w12" id="card-cmp" data-tabs="compare">
+        <h2>เปรียบเทียบหน่วยงาน</h2>
+        <p class="n">เลือกได้สูงสุด 4 หน่วยงาน · ใช้รอบข้อมูล แหล่งข้อมูล และประเภทบุคลากรจากตัวกรองด้านบน</p>
+        <div class="cmp-bar">
+          <div class="cmp-pick"><input class="hx-search" id="cmp-q" type="search" autocomplete="off" placeholder="+ พิมพ์ชื่อหน่วยงานเพื่อเพิ่ม" aria-label="เพิ่มหน่วยงานเพื่อเปรียบเทียบ"><div class="cmp-dd" id="cmp-dd" role="listbox"></div></div>
+          <button class="hx-btn" id="cmp-similar">เติมหน่วยงานขนาดใกล้เคียง</button>
+        </div>
+        <div class="cmp-chips" id="cmp-chips"></div>
+        <div class="hx-tw cmp-tw"><table id="cmp-kpi" class="cmp-tb"></table></div>
+      </section>
+      <section class="hx-card w12" id="card-cmpptype" data-tabs="compare"><h2>ประเภทบุคลากร</h2><p class="n">สัดส่วนผู้ครองตำแหน่งแยกตามประเภท · ชี้แถบเพื่อดูจำนวน</p><div id="cmp-pt"></div></section>
+      <section class="hx-card w12" id="card-cmplines" data-tabs="compare"><h2>รายสายงาน</h2><p class="n" id="cmp-lhint"></p>
+        <input class="hx-search" id="cmp-lq" type="search" placeholder="ค้นหาสายงาน" aria-label="ค้นหาสายงาน">
+        <div class="hx-tw cmp-tw"><table id="cmp-lines" class="cmp-tb"></table></div>
+        <button class="hx-btn" id="cmp-more" style="margin-top:10px"></button>
+      </section>
+      <section class="hx-card w12" id="card-cmpdocs" data-tabs="compare"><h2>นายแพทย์ตามสาขาหลัก</h2><p class="n">ตามวุฒิที่ใช้เบิก พ.ต.ส. · ไม่รวมผู้ไม่มีวุฒิบัตรสาขา</p><div class="hx-tw cmp-tw"><table id="cmp-docs" class="cmp-tb"></table></div></section>
   </div>
   <p class="hx-foot"><b>ตาม จ.18</b> = นับตามตำแหน่งที่สังกัด (มีตำแหน่งว่าง) · <b>ตามปฏิบัติจริง</b> = นับตามหน่วยงานที่ไปปฏิบัติงานจริง (เฉพาะผู้ครองตำแหน่ง) · "ไม่ตรง จ.18" = ปฏิบัติงานข้ามหน่วยงานจากที่สังกัด · รพ.ลำพูน จัดเป็น รพศ. · ไม่มีข้อมูลรายบุคคลในหน้านี้ · ข้อควรระวังจากไฟล์ต้นทาง: อาจคลาดเคลื่อนจากการถ่ายโอน อบจ. การอัปเดตตำแหน่งเกษียณ และการย้าย–เลื่อนสลับกัน</p>
 </main>
@@ -715,7 +751,7 @@ dash.calc('line_delta', {
     tab = name; tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name))); document.getElementById('grid').className = document.getElementById('grid').className.replace(/\btab-\w+/g, '').trim() + ' tab-' + name;
     document.querySelectorAll('#grid > .hx-card').forEach((c) => { c.hidden = !(c.dataset.tabs || '').split(' ').includes(name); });
     try { dash.setLink('tab-' + name); } catch (_) {}
-    draw(); drawDoc(P());
+    draw(); drawDoc(P()); cmpHash(); drawCmp(P());
   };
   tabs.forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
   document.querySelectorAll('.hx-theme button').forEach((b) => b.addEventListener('click', () => dash.setParams({ theme: b.dataset.theme })));
@@ -1379,7 +1415,7 @@ dash.calc('line_delta', {
   lreset.addEventListener('click', () => { initial.split(',').forEach((s) => { const [id, n] = s.split(':'); const cd = document.getElementById('card-' + id); grid.append(cd); setSpan(cd, Number(n)); }); changed(); });
 
   // initial tab (from link)
-  const start = (location.hash || '').replace('#tab-', '');
+  const start = (location.hash || '').slice(1).split('&')[0].replace('tab-', '');
   tab = tabs.some((b) => b.dataset.tab === start) ? start : 'overview';
   tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab))); document.getElementById('grid').classList.add('tab-' + tab);
   document.querySelectorAll('#grid > .hx-card').forEach((cd) => { cd.hidden = !(cd.dataset.tabs || '').split(' ').includes(tab); });
@@ -1410,7 +1446,53 @@ dash.calc('line_delta', {
     });
   }
   let dimT = 0; new MutationObserver(() => { clearTimeout(dimT); dimT = setTimeout(dimify, 0); }).observe(document.getElementById('grid'), { childList: true, subtree: true });
-  dash.onData(() => { draw(); drawDoc(P()); });
+
+  // ---- compare tab ----
+  let cmpSel = [], cmpHits = [], cmpCur = 0, cmpAll = false, cmpLq = '';
+  (() => { const h = new URLSearchParams((location.hash || '').slice(1).split('&').slice(1).join('&')); if (h.get('u')) cmpSel = h.get('u').split(',').filter(Boolean).slice(0, 4); })();
+  const cmpHash = () => { if (tab === 'compare') history.replaceState(null, '', '#tab-compare' + (cmpSel.length ? '&u=' + cmpSel.join(',') : '')); else if ((location.hash || '').startsWith('#tab-compare')) history.replaceState(null, '', '#tab-' + tab); };
+  const cmpUnits = (S) => { const m = new Map(); for (const r of rowsOf('units')) if (r.asof === S.asof && (!m.has(String(r.ucode)) || r.src === S.src)) m.set(String(r.ucode), r); return m; };
+  const cmpInfo = (u) => { const r = rowsOf('units').find((x) => String(x.ucode) === u); return r ? { unit: r.unit, province: r.province, unit_type: r.unit_type } : { unit: u, province: '', unit_type: '' }; };
+  function cmpSimilar(u, k) {
+    const S = P(), rows = rowsOf('units').filter((r) => r.asof === S.asof && r.src === S.src);
+    const me = rows.find((r) => String(r.ucode) === u) || rowsOf('units').find((r) => String(r.ucode) === u && r.asof === S.asof);
+    if (!me) return [];
+    return rows.filter((r) => String(r.ucode) !== u && !cmpSel.includes(String(r.ucode)) && r.province === me.province && r.unit_type === me.unit_type)
+      .sort((a, b) => Math.abs(a.hc - me.hc) - Math.abs(b.hc - me.hc)).slice(0, k).map((r) => String(r.ucode));
+  }
+  const cmpAdd = (u) => { if (cmpSel.length >= 4 || cmpSel.includes(u)) return; cmpSel.push(u); cmpQ.value = ''; cmpDd.classList.remove('open'); cmpHash(); drawCmp(P()); };
+  const cmpQ = document.getElementById('cmp-q'), cmpDd = document.getElementById('cmp-dd');
+  function cmpSearch() {
+    const v = cmpQ.value.trim(); if (!v) { cmpDd.classList.remove('open'); return; }
+    cmpHits = [...cmpUnits(P()).values()].filter((r) => r.unit.includes(v) && !cmpSel.includes(String(r.ucode))).sort((a, b) => a.unit.localeCompare(b.unit, 'th')).slice(0, 30); cmpCur = 0;
+    cmpDd.replaceChildren(...(cmpHits.length ? cmpHits.map((r, i) => { const d = el('div', i === cmpCur ? 'act' : ''); d.setAttribute('role', 'option'); d.append(el('span', null, r.unit), el('small', null, r.province)); d.addEventListener('mousedown', (e) => { e.preventDefault(); cmpAdd(String(r.ucode)); }); return d; }) : [el('div', null, 'ไม่พบหน่วยงาน')]));
+    cmpDd.classList.add('open');
+  }
+  cmpQ.addEventListener('input', cmpSearch);
+  cmpQ.addEventListener('blur', () => cmpDd.classList.remove('open'));
+  cmpQ.addEventListener('keydown', (e) => {
+    if (!cmpDd.classList.contains('open') || !cmpHits.length) { if (e.key === 'Escape') cmpDd.classList.remove('open'); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { cmpCur = (cmpCur + (e.key === 'ArrowDown' ? 1 : -1) + cmpHits.length) % cmpHits.length; [...cmpDd.children].forEach((d, i) => d.classList.toggle('act', i === cmpCur)); e.preventDefault(); }
+    else if (e.key === 'Enter') { cmpAdd(String(cmpHits[cmpCur].ucode)); e.preventDefault(); }
+    else if (e.key === 'Escape') cmpDd.classList.remove('open');
+  });
+  document.getElementById('cmp-similar').addEventListener('click', () => { if (cmpSel.length !== 1) return; cmpSel.push(...cmpSimilar(cmpSel[0], 2)); cmpHash(); drawCmp(P()); });
+  function drawCmp(S) {
+    if (tab !== 'compare' || st('units') !== 'ok') return;
+    if (!cmpSel.length && S.unit) cmpSel = [S.unit];
+    cmpSel = cmpSel.filter((u) => rowsOf('units').some((r) => String(r.ucode) === u));
+    cmpHash();
+    const box = document.getElementById('cmp-chips');
+    box.replaceChildren(...(cmpSel.length ? cmpSel.map((u, i) => {
+      const x = cmpInfo(u), c = el('span', 'cmp-chip'), rm = el('button', null, '×'); rm.setAttribute('aria-label', 'เอา ' + x.unit + ' ออก');
+      rm.addEventListener('click', () => { cmpSel.splice(i, 1); cmpHash(); drawCmp(P()); });
+      c.append(sw(C(i)), x.unit, el('small', null, x.unit_type + ' · ' + x.province), rm); return c;
+    }) : [el('span', 'cmp-empty', 'ยังไม่ได้เลือกหน่วยงาน · พิมพ์ชื่อในช่องค้นหาเพื่อเริ่ม')]));
+    const full = cmpSel.length >= 4; cmpQ.disabled = full; cmpQ.placeholder = full ? 'เลือกครบ 4 หน่วยงานแล้ว' : '+ พิมพ์ชื่อหน่วยงานเพื่อเพิ่ม';
+    const simB = document.getElementById('cmp-similar'); simB.disabled = cmpSel.length !== 1;
+    simB.title = cmpSel.length === 1 ? 'เติมหน่วยงานประเภทเดียวกัน จังหวัดเดียวกัน ที่จำนวนคนใกล้เคียง ' + cmpInfo(cmpSel[0]).unit : 'เลือกหน่วยงาน 1 แห่งก่อน';
+  }
+  dash.onData(() => { draw(); drawDoc(P()); drawCmp(P()); });
 })();
 </script>
 </div>
