@@ -83,9 +83,33 @@ async function task2(b) {
   await p.close();
 }
 
+async function review(b) {
+  console.log('Final review fixes');
+  let p = await open(b);
+  await p.selectOption('#f-unit', '10282'); await p.waitForTimeout(200);
+  await p.click('#tab-compare'); await p.waitForTimeout(200);
+  ok((await chips(p)) === 1, 'global unit filter seeds 1 chip');
+  await p.click('#cmp-chips .cmp-chip button'); await p.waitForTimeout(200);
+  ok((await chips(p)) === 0, 'x removes last chip while unit filter is set');
+  await p.close();
+
+  p = await open(b, '#tab-compare&u=10282,12222,6280');
+  await p.selectOption('#f-ptype', 'ลูกจ้างชั่วคราว'); await p.waitForTimeout(300);
+  const t = await p.$eval('#cmp-kpi', (x) => x.innerText);
+  ok(!t.includes('ไม่มีข้อมูลรอบนี้'), 'ptype with zero staff is not "no data this round"');
+  ok((await cell(p, 1, 2)).includes('0'), 'ptype with zero staff shows 0');
+  await p.close();
+
+  p = await open(b, '#tab-compare&u=10282,33742');
+  const cap = await p.$eval('#cmp-kpi caption', (x) => x.innerText);
+  ok(!cap.includes('ไม่มีรอบก่อนให้เทียบ'), 'mixed prev/no-prev does not claim no previous round', cap);
+  ok(await p.$eval('#cmp-pt', (x) => getComputedStyle(x).position === 'relative'), 'staff-mix tooltip host is positioned');
+  await p.close();
+}
+
 (async () => {
   const b = await chromium.launch();
-  try { if (UP_TO >= 1) await task1(b); if (UP_TO >= 2) await task2(b); }
+  try { if (UP_TO >= 1) await task1(b); if (UP_TO >= 2) await task2(b); if (UP_TO >= 3) await review(b); }
   catch (e) { failed++; console.log('  ✗ crashed: ' + e.message); }
   await b.close();
   console.log(`${passed} passed, ${failed} failed`);
