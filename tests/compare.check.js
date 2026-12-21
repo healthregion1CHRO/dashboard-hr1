@@ -50,6 +50,7 @@ async function task1(b) {
 async function task2(b) {
   console.log('Task 2: comparison content');
   let p = await open(b, '#tab-compare&u=10282,12222,6280');
+  await p.selectOption('#f-asof', '2026-11-01'); await p.waitForTimeout(300); // expected values below are from the 1 Nov 2569 round
   ok((await p.$$eval('#cmp-kpi tbody tr', (r) => r.length).catch(() => 0)) === 9, 'KPI table has 9 rows');
   ok((await cell(p, 1, 1).catch(() => '')).includes('178'), 'hc 10282 = 178');
   const vac = await cell(p, 2, 1).catch(() => '');
