@@ -75,6 +75,9 @@
 .hx[data-theme=dark] .bar{background:rgba(255,255,255,.25)}.hx[data-theme=dark] .bar i{background:#fff}
 .ins ul{margin:6px 0 0;padding-left:18px}.ins li{margin:0 0 12px;font-size:13px;line-height:1.55;color:var(--ink2)}.ins b{color:var(--ink)}
 .ins .hl{color:#E11D48;font-weight:700}
+#card-ins ul{columns:2;column-gap:32px}#card-ins li{break-inside:avoid}
+@media (max-width:720px){#card-ins ul{columns:1}}
+#card-emp{--bc:#C4B5FD}#ch-emp .hx-side2{flex-wrap:wrap;justify-content:center}#ch-emp .hx-leg2{flex:1;min-width:11rem}#ch-emp .hx-leg2 small{color:var(--mut);font-weight:400;margin-left:6px}
 /* province tiles */
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,minmax(76px,auto));gap:8px}
 .tile{all:unset;cursor:pointer;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;justify-content:space-between;color:var(--ink);transition:transform .2s,outline-color .2s;outline:2px solid transparent}
@@ -364,9 +367,10 @@
       <div class="bar"><i id="hero-bar" style="width:0"></i></div>
       <div class="foot" id="hero-foot">—</div>
     </section>
+    <section class="hx-card w4 r2" id="card-emp" data-tabs="overview"><h2>5 ประเภทการจ้างงาน</h2><p class="n" id="emp-n">ผู้ครองตำแหน่ง · คลิกเพื่อกรองทั้งหน้า</p><div class="hx-ch" id="ch-emp"></div></section>
     <section class="hx-card kpi w2" id="card-vac" data-tabs="overview"><div class="lab">ตำแหน่งว่าง</div><div class="big" style="color:#E11D48" id="k-vac" data-field="vacant">—</div><div class="foot" id="k-vac-f"></div></section>
     <section class="hx-card kpi w2" id="card-ret5" data-tabs="overview"><div class="lab">เกษียณใน 5 ปีงบ</div><div class="big" style="color:#EA580C" id="k-ret" data-field="retire5">—</div><div class="foot" id="k-ret-f"></div></section>
-    <section class="hx-card ins w4 r2" id="card-ins" data-tabs="overview"><h2>💡 สิ่งที่ควรรู้รอบนี้</h2><ul id="ins-list"></ul></section>
+    <section class="hx-card ins w12" id="card-ins" data-tabs="overview"><h2>💡 สิ่งที่ควรรู้รอบนี้</h2><ul id="ins-list"></ul></section>
     <section class="hx-card kpi w2" id="card-leave" data-tabs="overview"><div class="lab">ลาศึกษา</div><div class="big" style="color:#0284C7" id="k-leave" data-field="leave">—</div><div class="foot" id="k-leave-f"></div></section>
     <section class="hx-card kpi w2" id="card-cross" data-tabs="overview"><div class="lab" id="k-cross-l">ไปปฏิบัติข้ามหน่วย</div><div class="big" style="color:#7C3AED" id="k-cross" data-field="cross">—</div><div class="foot" id="k-cross-f"></div></section>
     <section class="hx-card w5" id="card-tiles" data-tabs="overview units"><h2 id="tiles-h">อัตราตำแหน่งว่างรายจังหวัด</h2><p class="n" id="tiles-n">คลิกจังหวัดเพื่อกรองทั้งหน้า · ลูกศร = เปลี่ยนจากรอบก่อน</p><div class="hx-ch" id="ch-tiles" style="min-height:250px"></div></section>
@@ -973,6 +977,18 @@ dash.calc('line_delta', {
     items.forEach((d) => { const r = el('div'); r.style.opacity = S.utype !== ALL && S.utype !== d.key ? 0.45 : 1; r.append(sw(d.c), d.key, el('b', null, d.n / tot > 0 && d.n / tot < 0.005 ? '<1%' : pct0(d.n / tot))); r.addEventListener('click', () => pick(d.key)); lg.append(r); });
     wrap.append(lg);
   }
+  function empDonut(box, items, S) {
+    box.replaceChildren();
+    const tot = d3.sum(items, (d) => d.n);
+    if (!tot) { box.append(el('div', 'hx-empty', 'ไม่มีข้อมูลในตัวกรองนี้')); return; }
+    const wrap = el('div', 'hx-side2'); box.append(wrap);
+    const chart = el('div'); chart.style.flex = '0 0 190px'; chart.style.width = '190px'; wrap.append(chart);
+    const pick = (k) => dash.setParams({ ptype: S.ptype === k ? ALL : k });
+    donut(chart, items, { sel: S.ptype === ALL ? null : S.ptype, onClick: pick, big: el('span') });
+    const lg = el('div', 'hx-leg2');
+    items.forEach((d) => { const r = el('div'); r.style.opacity = S.ptype !== ALL && S.ptype !== d.key ? 0.45 : 1; const b = el('b', null, fmt(d.n)); b.append(el('small', null, d.n / tot > 0 && d.n / tot < 0.005 ? '<1%' : pct0(d.n / tot))); r.append(sw(d.c), d.key, b); r.addEventListener('click', () => pick(d.key)); lg.append(r); });
+    wrap.append(lg);
+  }
   function funnel(box, rows, onPick, selLine) {
     box.replaceChildren();
     const top = rows.filter((r) => r.filled > 0).sort((a, b) => b.filled - a.filled).slice(0, 10);
@@ -1477,6 +1493,9 @@ dash.calc('line_delta', {
       ['ch-topvac', c.line, (b2) => hbars(b2, L.filter((r) => (isVac ? r.vacant : r.cross) > 0).sort((a, b3) => (isVac ? b3.vacant - a.vacant : b3.cross - a.cross)).slice(0, 8).map((r) => ({ key: r.line.length > 30 ? r.line.slice(0, 29) + '…' : r.line, n: isVac ? r.vacant : r.cross, dim: lineSel && lineSel !== r.line, onClick: () => pickLine(r.line) })), isVac ? '#B5485D' : '#8E5A3C', isVac ? ' อัตรา' : ' คน', '')],
       ['ch-ptype', c.facet, (b2) => { const all = rowsOf(c.facet).filter((r) => ok(r) && r.dim === 'pos' && r.key === 'มีคนครอง' && r.ptype !== ALL && (S.ptype === ALL || r.ptype === S.ptype));
         donutOut(b2, PTYPES.map((t, i) => ({ key: t, n: d3.sum(all.filter((r) => r.ptype === t), (r) => r.n), c: C(i) })).filter((d) => d.n)); }],
+      ['ch-emp', c.facet, (b2) => { const all = rowsOf(c.facet).filter((r) => ok(r) && r.dim === 'pos' && r.key === 'มีคนครอง' && r.ptype !== ALL);
+        document.getElementById('emp-n').textContent = (isVac ? 'ผู้ครองตำแหน่ง ตาม จ.18' : 'ผู้ปฏิบัติงานจริง') + ' · คลิกเพื่อกรองทั้งหน้า';
+        empDonut(b2, PTYPES.map((t, i) => ({ key: t, n: d3.sum(all.filter((r) => r.ptype === t), (r) => r.n), c: C(i) })).filter((d) => d.n), S); }],
       ['ch-level', c.facet, (b2) => { const SEQ = ['#5C2E1A', '#8A4325', '#B45A33', '#CF8058', '#E4AE8C', '#F0D2BD']; shareBars(b2, dim('level', LEVELS).map((d, i) => ({ ...d, c: SEQ[i] })), { empty: 'ระดับตำแหน่งมีเฉพาะข้าราชการ' }); }],
       ['ch-gender', c.facet, (b2) => { const G = rowsOf(c.facet).filter((r) => ok(r) && r.dim === 'gender');
         const row = (pt, key, bold) => { const v = {}; G.filter((r) => r.ptype === pt).forEach((r) => { v[r.key] = (v[r.key] || 0) + r.n; }); return { key, v, tot: (v['ชาย'] || 0) + (v['หญิง'] || 0), bold }; };
