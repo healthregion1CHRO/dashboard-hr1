@@ -388,6 +388,7 @@
 
     </div>
   </header>
+  <div class="hx-xnote" id="gapnote" role="note" hidden></div>
   <div class="hx-xnote" id="xnote" role="note" hidden></div>
   <div class="hx-hstats" id="hstats" aria-live="polite"></div>
   <div class="hx-filters" id="filters">
@@ -395,6 +396,7 @@
     <label class="hx-pill">🏥 <select id="f-utype" aria-label="ประเภทหน่วยงาน"></select></label>
     <label class="hx-pill">🏢 <select id="f-unit" aria-label="หน่วยงาน" data-source="units"></select></label>
     <label class="hx-pill">👤 <select id="f-ptype" aria-label="ประเภทบุคลากร"></select></label>
+    <label class="hx-pill">🗓️ ปี <select id="f-year" aria-label="ปีของข้อมูล" data-source="snapshots"></select></label>
     <label class="hx-pill">📅 ข้อมูล ณ <select id="f-asof" aria-label="ข้อมูล ณ วันที่" data-source="units"></select></label>
     <div class="hx-seg" role="group" aria-label="แหล่งข้อมูล" id="seg"><button data-src="act">ตามปฏิบัติจริง</button><button data-src="j18">ตาม จ.18</button></div>
     <button class="hx-btn" id="f-clear">↺ ล้างตัวกรอง</button>
@@ -431,7 +433,7 @@
         <th data-field="leave"><button data-s="leave">ลาศึกษา</button></th><th data-field="cross"><button data-s="cross">ไม่ตรง จ.18</button></th>
       </tr></thead><tbody></tbody></table></div>
     </section>
-    <section class="hx-card w12" id="card-trendkpi" data-tabs="trend"><h2 id="tk-h">แนวโน้มทุกรอบข้อมูล</h2><p class="n" id="tk-n">ตัวเลขหลักของแต่ละรอบ ตามตัวกรองที่เลือก</p>
+    <section class="hx-card w12" id="card-trendkpi" data-tabs="trend"><h2 id="tk-h">แนวโน้มทุกรอบข้อมูล <span id="tk-y"></span></h2><p class="n" id="tk-n">ตัวเลขหลักของแต่ละรอบ ตามตัวกรองที่เลือก</p>
       <div class="hx-mini" id="tk-mini" data-source="kpi kpi_t kpi_u"></div>
       <div class="hx-tw" style="max-height:none;margin-top:14px"><table id="tk-tb" data-source="kpi kpi_t kpi_u"><thead><tr><th>รอบข้อมูล</th><th id="tk-th-hc">ผู้ครอง</th><th>เปลี่ยน</th><th>ตำแหน่งว่าง (จ.18)</th><th>อัตราว่าง</th><th>ลาศึกษา</th><th>ไม่ตรง จ.18</th><th>เกษียณใน 5 ปีงบ</th></tr></thead><tbody></tbody></table></div>
     </section>
@@ -471,10 +473,10 @@
       <section class="hx-card w12" id="card-mapunits" data-tabs="map"><h2 id="mu-h">หน่วยงานในจังหวัด</h2><p class="n" id="mu-n">คลิกจังหวัดบนแผนที่เพื่อเลือก</p><div class="hx-tw" style="max-height:440px"><table id="mu-tb" data-source="line_units"><thead><tr><th>หน่วยงาน</th><th>ประเภท</th><th style="text-align:right">ผู้ครอง</th><th style="text-align:right">ว่าง (จ.18)</th><th style="text-align:right">ลาศึกษา</th><th style="text-align:right">ไม่ตรง จ.18</th></tr></thead><tbody></tbody></table></div></section>
       <section class="hx-card w12" id="card-xsum" data-tabs="transfer"><h2>การถ่ายโอน รพ.สต. ให้ อบจ.</h2><p class="n" id="xs-n"></p><div class="mp-sum xs-sum" id="xs-sum"></div>
         <div class="hx-tw" style="max-height:none"><table id="xs-tb" data-source="transfer_units"><thead><tr><th>จังหวัด</th><th>รพ.สต. ทั้งหมด</th><th>ถ่ายโอนแล้ว</th><th>ยังไม่ถ่ายโอน</th><th>ในนั้น: บุคลากรโอนบางส่วน</th><th>ข้าราชการที่โอน</th><th>พนักงานกระทรวงที่โอน</th><th>อื่น ๆ</th><th>รวมบุคลากรที่โอน</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
-        <p class="n" style="margin-top:10px">รพ.สต. ทั้งหมด = ทะเบียน รพ.สต./สอ. ณ 29 ส.ค. 2568 (1,089 แห่ง) · ถ่ายโอนแล้ว = โอนให้ อบจ. แล้วตามทะเบียนเดียวกัน และบัญชีถ่ายโอนปีงบ 2569–2570 ของ สวรส. ณ 7 ก.ย. 2569 (แห่งที่โอนแล้วอาจยังมีบุคลากร สธ. ปฏิบัติงานอยู่) · ไม่รวมแห่งที่ถ่ายโอนให้เทศบาล/อบต. (เช่น จ.เชียงราย บ้านสันตาลเหลือง และตำบลท่าข้าวเปลือก · จ.เชียงใหม่ บ้านบวกครกน้อย) และสถานบริการสาธารณสุขชุมชน (สสช.) · "บุคลากรโอนบางส่วน" = มีบุคลากรโอนออก แต่หน่วยงานยังไม่ถ่ายโอน · จำนวนบุคลากรที่โอนนับตั้งแต่ข้อมูล 1 ก.ย. 2569 จึงไม่รวมผู้ที่โอนไปก่อนหน้านั้น</p></section>
+        <p class="n" style="margin-top:10px">รพ.สต. ทั้งหมด = ทะเบียน รพ.สต./สอ. ณ 29 ส.ค. 2568 (1,089 แห่ง) · ถ่ายโอนแล้ว = โอนให้ อบจ. แล้วตามทะเบียนเดียวกัน และบัญชีถ่ายโอนปีงบ 2569–2570 ของ สวรส. ณ 7 ก.ย. 2569 (แห่งที่โอนแล้วอาจยังมีบุคลากร สธ. ปฏิบัติงานอยู่) · ไม่รวมแห่งที่ถ่ายโอนให้เทศบาล/อบต. (เช่น จ.เชียงราย บ้านสันตาลเหลือง และตำบลท่าข้าวเปลือก · จ.เชียงใหม่ บ้านบวกครกน้อย) และสถานบริการสาธารณสุขชุมชน (สสช.) · "บุคลากรโอนบางส่วน" = มีบุคลากรโอนออก แต่หน่วยงานยังไม่ถ่ายโอน · จำนวนบุคลากรที่โอนนับแยกแต่ละปี เฉพาะที่ตรวจพบจากการเทียบรอบข้อมูลภายในปีที่เลือก จึงไม่รวมผู้ที่โอนไปก่อนหน้านั้น</p></section>
       <section class="hx-card w12" id="card-xunits" data-tabs="transfer"><h2>หน่วยงานที่มีบุคลากรถ่ายโอน</h2><p class="n" id="xu-n"></p>
         <div class="hx-tw" style="max-height:560px"><table id="xu-tb" data-source="transfer_units"><thead><tr><th>ข้อมูล ณ</th><th>วันที่มีผล</th><th>จังหวัด</th><th>อำเภอ</th><th>หน่วยงาน</th><th>สถานะ</th><th>ข้าราชการ</th><th>พนักงานกระทรวง</th><th>อื่น ๆ</th><th>ที่มา</th></tr></thead><tbody></tbody></table></div>
-        <p class="n" style="margin-top:10px"><b>ระบุในไฟล์</b> = ไฟล์ จ.18 ระบุเหตุที่ตำแหน่งว่างว่าถ่ายโอนให้ อบจ. หรือไปเป็นพนักงาน/ลูกจ้างของราชการส่วนท้องถิ่น · <b>ให้โอน</b> = ตำแหน่งว่างลงด้วยเหตุ "ให้โอน" มีผล 1–2 ต.ค. ตรงกับวันถ่ายโอนต้นปีงบ (ไฟล์ไม่ระบุปลายทาง · "ให้โอน" วันอื่นไม่นับ) · <b>คาดว่าถ่ายโอน</b> = ตำแหน่งถูกตัดออกจาก จ.18 และไม่พบบุคคลนั้นในข้อมูลรอบถัดไป (ไฟล์ไม่ระบุเหตุผล ควรยืนยันกับ สสจ.) · <b>บัญชีปี 2570</b> = อยู่ในบัญชีถ่ายโอนปีงบ 2570 แต่ไม่พบบุคลากรโอนในไฟล์ · <b>โอนก่อนหน้า</b> = ถ่ายโอนก่อนข้อมูลรอบ 1 ก.ย. 2569 ตามทะเบียน รพ.สต. ถ่ายโอน ณ 29 ส.ค. 2568 · ไม่มีข้อมูลรายบุคคลในหน้านี้</p></section>
+        <p class="n" style="margin-top:10px"><b>ระบุในไฟล์</b> = ไฟล์ จ.18 ระบุเหตุที่ตำแหน่งว่างว่าถ่ายโอนให้ อบจ. หรือไปเป็นพนักงาน/ลูกจ้างของราชการส่วนท้องถิ่น · <b>ให้โอน</b> = ตำแหน่งว่างลงด้วยเหตุ "ให้โอน" มีผล 1–2 ต.ค. ตรงกับวันถ่ายโอนต้นปีงบ (ไฟล์ไม่ระบุปลายทาง · "ให้โอน" วันอื่นไม่นับ) · <b>คาดว่าถ่ายโอน</b> = ตำแหน่งถูกตัดออกจาก จ.18 และไม่พบบุคคลนั้นในข้อมูลรอบถัดไป (ไฟล์ไม่ระบุเหตุผล ควรยืนยันกับ สสจ.) · <b>บัญชีปี 2570</b> = อยู่ในบัญชีถ่ายโอนปีงบ 2570 แต่ไม่พบบุคลากรโอนในไฟล์ · <b>โอนก่อนหน้า</b> = ถ่ายโอนไปก่อนแล้ว ตามทะเบียน รพ.สต. ถ่ายโอน ณ 29 ส.ค. 2568 · ไม่มีข้อมูลรายบุคคลในหน้านี้</p></section>
       <section class="hx-card w12" id="card-table" data-tabs="lines retire">
         <h2>รายสายงาน</h2><p class="n">คลิกหัวคอลัมน์เพื่อเรียง</p>
         <input class="hx-search" id="q" type="search" placeholder="ค้นหาสายงาน" aria-label="ค้นหาสายงาน">
@@ -484,7 +486,7 @@
           <th data-field="vacant"><button data-s="vacant">ว่าง</button></th>
           <th data-field="leave"><button data-s="leave">ลาศึกษา</button></th>
           <th data-field="cross"><button data-s="cross">ไม่ตรง จ.18</button></th>
-          <th data-field="retire5"><button data-s="retire5">เกษียณ 2570–74</button></th>
+          <th data-field="retire5"><button data-s="retire5" id="th-ret5">เกษียณ 5 ปีงบ</button></th>
         </tr></thead><tbody></tbody></table></div>
       </section>
       <section class="hx-card w12" id="card-cmp" data-tabs="compare">
@@ -510,7 +512,9 @@
 </div>
 <div class="hx-tip" id="hx-tip"></div>
 <script>
-// facts_u, lines_u, retire_u (รายหน่วยงาน) โหลดเฉพาะรอบที่เลือกกับรอบก่อนหน้า — ดู __load ใน runtime.js; แนวโน้มทุกรอบใช้ trend_u
+// ข้อมูลแยกโฟลเดอร์ตามปี data/<ปี พ.ศ.>/ โหลดเฉพาะปีที่เลือก (ไฟล์ของปีมีรอบสุดท้ายของปีก่อนไว้ใช้เทียบ) — ดู __load ใน runtime.js
+// facts_u, lines_u, retire_u (รายหน่วยงาน) โหลดเฉพาะรอบที่เลือกกับรอบก่อนหน้า; แนวโน้มทุกรอบในปีใช้ trend_u
+const retFY = (asof) => +String(asof).slice(0, 4) + 544; // ปีงบแรกที่นับเกษียณ = ปี พ.ศ. ของรอบ + 1 (ต้องตรงกับ tools/lib.js)
 dash.calc('facet', {
   title: 'สัดส่วนตามมิติ',
   description: 'จำนวนตามมิติ (หน่วยงาน เพศ ระดับ อายุงาน สถานะ) ต่อแหล่งข้อมูล จังหวัด ประเภทบุคลากร พร้อมยอด "ทั้งหมด"',
@@ -527,7 +531,7 @@ dash.calc('facet', {
 });
 dash.calc('kpi', {
   title: 'ตัวเลขสรุป',
-  description: 'ผู้ครอง ปฏิบัติงาน ลาศึกษา ตำแหน่งว่าง ไม่ตรง จ.18 และเกษียณปีงบ 2570–2574 ต่อแหล่งข้อมูล จังหวัด ประเภทบุคลากร',
+  description: 'ผู้ครอง ปฏิบัติงาน ลาศึกษา ตำแหน่งว่าง ไม่ตรง จ.18 และเกษียณใน 5 ปีงบ ต่อแหล่งข้อมูล จังหวัด ประเภทบุคลากร',
   inputs: ['facts', 'retire'],
   fn: (facts, retire) => {
     const m = new Map();
@@ -540,21 +544,21 @@ dash.calc('kpi', {
       if (r.dim === 'status' && r.key === 'ลาศึกษา') o.leave += n;
       if (r.dim === 'cross' && r.key !== 'ตรง จ.18') o.cross += n;
     }
-    for (const r of retire) { const fy = Number(r.fy); if (fy < 2570 || fy > 2574) continue; for (const p of [r.province, 'ทั้งหมด']) for (const t of [r.ptype, 'ทั้งหมด']) get(r.asof, r.src, p, t).retire5 += Number(r.n); }
+    for (const r of retire) { const fy = Number(r.fy), f0 = retFY(r.asof); if (fy < f0 || fy >= f0 + 5) continue; for (const p of [r.province, 'ทั้งหมด']) for (const t of [r.ptype, 'ทั้งหมด']) get(r.asof, r.src, p, t).retire5 += Number(r.n); }
     for (const o of m.values()) { o.positions = o.hc + o.vacant; o.vac_rate = o.positions ? o.vacant / o.positions : 0; o.leave_rate = o.hc ? o.leave / o.hc : 0; o.retire5_rate = o.hc ? o.retire5 / o.hc : 0; }
     const ds = [...new Set([...m.values()].map((o) => o.asof))].sort();
     for (const [k, o] of m) {
       const parts = k.split('|'), i = ds.indexOf(parts[0]);
       const p = i > 0 ? m.get([ds[i - 1], ...parts.slice(1)].join('|')) : null;
       o.prev_asof = p ? ds[i - 1] : null;
-      for (const f of ['hc', 'active', 'leave', 'vacant', 'cross', 'retire5', 'vac_rate']) o['d_' + f] = p ? o[f] - p[f] : null;
+      for (const f of ['hc', 'active', 'leave', 'vacant', 'cross', 'retire5', 'vac_rate']) o['d_' + f] = p && !(f === 'retire5' && retFY(ds[i - 1]) !== retFY(ds[i])) ? o[f] - p[f] : null;
     }
     return [...m.values()];
   },
 });
 dash.calc('line_sum', {
   title: 'รายสายงาน',
-  description: 'ผู้ครอง ว่าง ลาศึกษา ไม่ตรง จ.18 และเกษียณปีงบ 2570–2574 ต่อสายงาน แหล่งข้อมูล จังหวัด ประเภทบุคลากร',
+  description: 'ผู้ครอง ว่าง ลาศึกษา ไม่ตรง จ.18 และเกษียณใน 5 ปีงบ ต่อสายงาน แหล่งข้อมูล จังหวัด ประเภทบุคลากร',
   inputs: ['lines'],
   fn: (lines) => {
     const m = new Map();
@@ -569,7 +573,7 @@ dash.calc('line_sum', {
 });
 dash.calc('kpi_u', {
   title: 'ตัวเลขสรุปรายหน่วยงาน',
-  description: 'ผู้ครอง ปฏิบัติงาน ลาศึกษา ตำแหน่งว่าง ไม่ตรง จ.18 และเกษียณปีงบ 2570–2574 ต่อแหล่งข้อมูล หน่วยงาน ประเภทบุคลากร',
+  description: 'ผู้ครอง ปฏิบัติงาน ลาศึกษา ตำแหน่งว่าง ไม่ตรง จ.18 และเกษียณใน 5 ปีงบ ต่อแหล่งข้อมูล หน่วยงาน ประเภทบุคลากร',
   inputs: ['trend_u'],
   fn: (trend_u) => {
     const m = new Map();
@@ -584,7 +588,7 @@ dash.calc('kpi_u', {
       const parts = k.split('|'), i = ds.indexOf(parts[0]);
       const p = i > 0 ? m.get([ds[i - 1], ...parts.slice(1)].join('|')) : null;
       o.prev_asof = p ? ds[i - 1] : null;
-      for (const f of ['hc', 'active', 'leave', 'vacant', 'cross', 'retire5', 'vac_rate']) o['d_' + f] = p ? o[f] - p[f] : null;
+      for (const f of ['hc', 'active', 'leave', 'vacant', 'cross', 'retire5', 'vac_rate']) o['d_' + f] = p && !(f === 'retire5' && retFY(ds[i - 1]) !== retFY(ds[i])) ? o[f] - p[f] : null;
     }
     return [...m.values()];
   },
@@ -605,7 +609,7 @@ dash.calc('facet_u', {
 });
 dash.calc('line_u', {
   title: 'รายสายงานรายหน่วยงาน',
-  description: 'ผู้ครอง ว่าง ลาศึกษา ไม่ตรง จ.18 และเกษียณปีงบ 2570–2574 ต่อสายงาน หน่วยงาน แหล่งข้อมูล ประเภทบุคลากร',
+  description: 'ผู้ครอง ว่าง ลาศึกษา ไม่ตรง จ.18 และเกษียณใน 5 ปีงบ ต่อสายงาน หน่วยงาน แหล่งข้อมูล ประเภทบุคลากร',
   inputs: ['lines_u'],
   fn: (lines_u) => {
     const m = new Map();
@@ -620,7 +624,7 @@ dash.calc('line_u', {
 });
 dash.calc('kpi_t', {
   title: 'ตัวเลขสรุปตามประเภทหน่วยงาน',
-  description: 'ยอดรวมผู้ครอง ปฏิบัติงาน ลาศึกษา ตำแหน่งว่าง ไม่ตรง จ.18 และเกษียณปีงบ 2570–2574 ของทุกหน่วยในประเภทเดียวกัน ต่อแหล่งข้อมูล จังหวัด (รวม "ทั้งหมด") ประเภทหน่วยงาน ประเภทบุคลากร',
+  description: 'ยอดรวมผู้ครอง ปฏิบัติงาน ลาศึกษา ตำแหน่งว่าง ไม่ตรง จ.18 และเกษียณใน 5 ปีงบ ของทุกหน่วยในประเภทเดียวกัน ต่อแหล่งข้อมูล จังหวัด (รวม "ทั้งหมด") ประเภทหน่วยงาน ประเภทบุคลากร',
   inputs: ['trend_u', 'units'],
   fn: (trend_u, units) => {
     const u = new Map(units.map((r) => [r.asof + '|' + r.src + '|' + r.ucode, r]));
@@ -639,7 +643,7 @@ dash.calc('kpi_t', {
       const parts = k.split('|'), i = ds.indexOf(parts[0]);
       const p = i > 0 ? m.get([ds[i - 1], ...parts.slice(1)].join('|')) : null;
       o.prev_asof = p ? ds[i - 1] : null;
-      for (const f of ['hc', 'active', 'leave', 'vacant', 'cross', 'retire5', 'vac_rate']) o['d_' + f] = p ? o[f] - p[f] : null;
+      for (const f of ['hc', 'active', 'leave', 'vacant', 'cross', 'retire5', 'vac_rate']) o['d_' + f] = p && !(f === 'retire5' && retFY(ds[i - 1]) !== retFY(ds[i])) ? o[f] - p[f] : null;
     }
     return [...m.values()];
   },
@@ -664,7 +668,7 @@ dash.calc('facet_t', {
 });
 dash.calc('line_t', {
   title: 'รายสายงาน ตามประเภทหน่วยงาน',
-  description: 'ผู้ครอง ว่าง ลาศึกษา ไม่ตรง จ.18 และเกษียณปีงบ 2570–2574 ต่อสายงาน รวมทุกหน่วยในประเภทเดียวกัน ต่อแหล่งข้อมูล จังหวัด ประเภทบุคลากร',
+  description: 'ผู้ครอง ว่าง ลาศึกษา ไม่ตรง จ.18 และเกษียณใน 5 ปีงบ ต่อสายงาน รวมทุกหน่วยในประเภทเดียวกัน ต่อแหล่งข้อมูล จังหวัด ประเภทบุคลากร',
   inputs: ['lines_u', 'units'],
   fn: (lines_u, units) => {
     const u = new Map(units.map((r) => [r.asof + '|' + r.src + '|' + r.ucode, r]));
@@ -781,9 +785,10 @@ dash.calc('line_delta', {
     const all = [...line_sum.map((r) => ({ ...r, utype: '' })), ...line_t];
     const ds = [...new Set(all.map((r) => r.asof))].sort();
     const m = new Map(all.map((r) => [[r.asof, r.src, r.province, r.utype, r.ptype, r.line].join('|'), r]));
+    const has = new Set(all.map((r) => r.asof + '|' + r.src));
     const out = [];
     for (const r of all) {
-      const i = ds.indexOf(r.asof); if (i < 1) continue;
+      const i = ds.indexOf(r.asof); if (i < 1 || !has.has(ds[i - 1] + '|' + r.src)) continue;
       const p = m.get([ds[i - 1], r.src, r.province, r.utype, r.ptype, r.line].join('|')) || { filled: 0, vacant: 0, cross: 0 };
       const o = { asof: r.asof, prev_asof: ds[i - 1], src: r.src, province: r.province, utype: r.utype, ptype: r.ptype, line: r.line, filled: r.filled, vacant: r.vacant, d_filled: r.filled - p.filled, d_vacant: r.vacant - p.vacant, d_cross: r.cross - p.cross };
       if (o.d_filled || o.d_vacant) out.push(o);
@@ -816,8 +821,18 @@ dash.calc('line_delta', {
   };
   const hide = () => { tip.style.display = 'none'; };
   const st = (id) => { const x = dash.data(id).status; return x === 'ok' ? 'ok' : (x === 'loading' ? 'loading' : 'error'); };
-  const rowsOf = (id) => (st(id) === 'ok' ? dash.data(id).data : []);
-  const LATEST = () => d3.max(rowsOf('units'), (r) => r.asof) || '';
+  const rawOf = (id) => (st(id) === 'ok' ? dash.data(id).data : []);
+  // แต่ละปีแสดงแยกกัน: ตารางที่มีรอบสุดท้ายของปีก่อนติดมา (ไว้คำนวณผลต่าง) จะถูกตัดออกก่อนแสดง · ตารางใน ALLYEARS ใช้ร่วมทุกปี
+  const ALLYEARS = new Set(['snapshots', 'transfer_units', 'transfer_confirmed', 'rpst_master', 'mapgeo']), yCache = new Map();
+  const YEAR = () => (dash.params().asof || LATEST()).slice(0, 4);
+  const rowsOf = (id) => {
+    const d = rawOf(id); if (ALLYEARS.has(id)) return d;
+    const y = YEAR(), c = yCache.get(id); if (c && c.d === d && c.y === y) return c.out;
+    const out = d.filter((r) => !r.asof || r.asof.startsWith(y)); yCache.set(id, { d, y, out }); return out;
+  };
+  const LATEST = () => d3.max(rawOf('snapshots'), (r) => r.asof) || '';
+  const BE = (asof) => +String(asof).slice(0, 4) + 543;
+  const RET5 = (asof) => { const f = retFY(asof); return f + '–' + (f + 4); };
   const TH_M = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
   const thShort = (s) => { const [y, m] = String(s).split('-').map(Number); return y ? TH_M[m - 1] + ' ' + String(y + 543).slice(2) : '—'; };
   const thDate = (s) => { const [y, m, d] = String(s).split('-').map(Number); return y ? d + ' ' + TH_M[m - 1] + ' ' + (y + 543) : '—'; };
@@ -847,7 +862,7 @@ dash.calc('line_delta', {
   document.querySelectorAll('.hx-theme button').forEach((b) => b.addEventListener('click', () => dash.setParams({ theme: b.dataset.theme })));
 
   // ---- filters ----
-  const fProv = document.getElementById('f-prov'), fUt = document.getElementById('f-utype'), fUnit = document.getElementById('f-unit'), fPt = document.getElementById('f-ptype'), fAs = document.getElementById('f-asof');
+  const fProv = document.getElementById('f-prov'), fUt = document.getElementById('f-utype'), fUnit = document.getElementById('f-unit'), fPt = document.getElementById('f-ptype'), fAs = document.getElementById('f-asof'), fYr = document.getElementById('f-year');
   fProv.append(new Option('ทุกจังหวัด', ALL), ...PROVS.map((p) => new Option(p, p)));
   fUt.append(new Option('ทุกประเภทหน่วยงาน', ALL), ...UTYPES.map((p) => new Option(p, p)));
   fPt.append(new Option('ทุกประเภทบุคลากร', ALL), ...PTYPES.map((p) => new Option(p, p)));
@@ -855,13 +870,18 @@ dash.calc('line_delta', {
   fUt.addEventListener('change', () => dash.setParams({ utype: fUt.value, unit: '' }));
   fPt.addEventListener('change', () => dash.setParams({ ptype: fPt.value }));
   fAs.addEventListener('change', () => dash.setParams({ asof: fAs.value }));
+  const roundsIn = (y) => rawOf('snapshots').map((r) => r.asof).filter((a) => a.startsWith(y)).sort();
+  // เปลี่ยนปี: คงเดือนเดิมไว้เพื่อเทียบปีต่อปี ถ้าปีนั้นไม่มีเดือนนี้ใช้รอบสุดท้ายของปี
+  fYr.addEventListener('change', () => { const R = roundsIn(fYr.value), m = P().asof.slice(4); dash.setParams({ asof: R.find((a) => a.slice(4) === m) || R[R.length - 1] }); });
   fUnit.addEventListener('change', () => { const v = fUnit.value; const u = rowsOf('units').find((r) => String(r.ucode) === v); dash.setParams(v ? { unit: v, province: u ? u.province : ALL } : { unit: '' }); });
   document.querySelectorAll('#seg button').forEach((b) => b.addEventListener('click', () => dash.setParams({ src: b.dataset.src })));
   document.getElementById('f-clear').addEventListener('click', () => dash.setParams({ province: ALL, utype: ALL, unit: '', ptype: ALL }));
   function drawFilters(S) {
     fProv.value = S.province; fUt.value = S.utype; fPt.value = S.ptype;
-    const dates = [...new Set(rowsOf('units').map((r) => r.asof))].sort().reverse();
-    fAs.replaceChildren(...(dates.length ? dates : ['']).map((d) => new Option(d ? thDate(d) + (d === dates[0] ? ' (ล่าสุด)' : '') : '—', d))); fAs.value = S.asof;
+    const years = [...new Set(rawOf('snapshots').map((r) => r.asof.slice(0, 4)))].sort().reverse();
+    fYr.replaceChildren(...years.map((y) => new Option(BE(y), y))); fYr.value = S.asof.slice(0, 4);
+    const dates = roundsIn(S.asof.slice(0, 4)).reverse();
+    fAs.replaceChildren(...(dates.length ? dates : ['']).map((d) => new Option(d ? thDate(d) + (d === LATEST() ? ' (ล่าสุด)' : '') : '—', d))); fAs.value = S.asof;
     const us = rowsOf('units').filter((r) => r.asof === S.asof && r.src === S.src && (S.province === ALL || r.province === S.province) && (S.utype === ALL || r.unit_type === S.utype))
       .sort((a, b) => a.unit.localeCompare(b.unit, 'th'));
     fUnit.replaceChildren(new Option('ทุกหน่วยงาน (' + fmt(us.length) + ')', ''), ...us.map((r) => new Option(r.unit, String(r.ucode))));
@@ -966,7 +986,7 @@ dash.calc('line_delta', {
 
   function retireWave(box, rows) {
     box.replaceChildren();
-    const years = d3.range(2570, 2580);
+    const f0 = retFY(P().asof), years = d3.range(f0, f0 + 10);
     const data = years.map((fy) => { const o = { fy, by: {} }; rows.filter((r) => r.fy === fy).forEach((r) => { o.by[r.ptype] = (o.by[r.ptype] || 0) + r.n; }); o.n = d3.sum(Object.values(o.by)); return o; });
     if (!d3.sum(data, (d) => d.n)) { box.append(el('div', 'hx-empty', 'ไม่มีผู้เกษียณในตัวกรองนี้')); return; }
     const H = 240, mt = 34, mb = 26, ml = 40; const [svg, Wd] = svgIn(box, H);
@@ -1372,12 +1392,13 @@ dash.calc('line_delta', {
       tr.append(el('td', null, thDate(r.asof)), el('td', null, fmt(r.hc)), dc, el('td', null, j.vacant !== undefined ? fmt(j.vacant) : '—'), el('td', null, j.vac_rate !== undefined ? pct(j.vac_rate) : '—'), el('td', null, fmt(r.leave)), el('td', null, fmt(r.cross)), el('td', null, fmt(r.retire5)));
       tr.style.cursor = 'pointer'; tr.title = 'คลิกเพื่อดูรอบนี้ทั้งหน้า'; tr.addEventListener('click', () => dash.setParams({ asof: r.asof })); tb.append(tr);
     });
+    document.getElementById('tk-y').textContent = 'ปี ' + BE(S.asof);
     document.getElementById('tk-n').textContent = 'ตัวเลขหลักของแต่ละรอบ · ' + (S.unit ? 'หน่วยงานที่เลือก' : (S.province === ALL ? 'ทั้งเขต' : 'จ.' + S.province) + (S.utype === ALL ? '' : ' · ' + S.utype)) + ' · คลิกแถวในตารางเพื่อเปลี่ยนรอบทั้งหน้า';
     // provinces
     const tsrc = S.utype !== ALL ? 'kpi_t' : 'kpi';
     document.getElementById('ch-tprov').setAttribute('data-source', tsrc);
     const PR = rowsOf(tsrc).filter((r) => r.src === (isVac ? 'j18' : S.src) && r.ptype === S.ptype && r.province !== ALL && (S.utype === ALL || r.utype === S.utype));
-    document.getElementById('tp-h').textContent = (isVac ? 'อัตราว่างรายจังหวัด ทุกรอบ' : 'ผู้ปฏิบัติงานรายจังหวัด ทุกรอบ') + (S.utype === ALL ? '' : ' (' + S.utype + ')');
+    document.getElementById('tp-h').textContent = (isVac ? 'อัตราว่างรายจังหวัด ทุกรอบ' : 'ผู้ปฏิบัติงานรายจังหวัด ทุกรอบ') + ' ปี ' + BE(S.asof) + (S.utype === ALL ? '' : ' (' + S.utype + ')');
     const series = PROVS.map((p) => ({ name: p, pts: PR.filter((r) => r.province === p).sort((a, b) => (a.asof < b.asof ? -1 : 1)).map((r) => ({ asof: r.asof, v: isVac ? r.vac_rate : r.hc })) })).filter((s) => s.pts.length);
     multiLine(document.getElementById('ch-tprov'), series, isVac ? pct : fmt, (p) => dash.setParams({ province: S.province === p ? ALL : p, unit: '' }), S.province === ALL ? null : S.province);
     // lines that changed most
@@ -1395,15 +1416,17 @@ dash.calc('line_delta', {
 
   // ---- การถ่ายโอน รพ.สต. ให้ อบจ. ----
   const XRS = 'รพ.สต./สอ.';
-  const xRows = (S) => rowsOf('transfer_units').filter((r) => r.asof <= S.asof).map((r) => ({ ...r, gov: +r.gov, moph: +r.moph, other: +r.other }));
+  // บุคลากรที่โอนนับแยกตามปีของข้อมูล
+  const xRows = (S) => rowsOf('transfer_units').filter((r) => r.asof <= S.asof && r.asof.slice(0, 4) === S.asof.slice(0, 4)).map((r) => ({ ...r, gov: +r.gov, moph: +r.moph, other: +r.other }));
   // รพ.สต. ที่ยืนยันว่าถ่ายโอนแล้ว นอกเหนือจากที่ตรวจพบจากการเทียบรอบ (data/transfer_confirmed.csv — ไม่มีจำนวนบุคลากร)
-  const xConf = (S) => rowsOf('transfer_confirmed').filter((r) => r.asof <= S.asof);
+  // รอบก่อนวันที่ของทะเบียน ใช้วันที่ถ่ายโอนมีผล จึงเห็นจำนวนที่ถ่ายโอนแล้ว ณ ปี 2567-2568 ถูกต้อง
+  const xConf = (S) => rowsOf('transfer_confirmed').filter((r) => (r.eff_date && r.eff_date < r.asof ? r.eff_date : r.asof) <= S.asof);
   // แห่งที่ถ่ายโอนแล้ว ณ รอบที่เลือก = ทะเบียน (transfer_confirmed) + แห่งที่ตรวจพบว่าไม่เหลือผู้ปฏิบัติงาน · จำนวนทั้งหมดใช้ทะเบียน data/rpst_master.csv
-  const xDone = (S) => new Set([...xConf(S), ...xRows(S).filter((r) => r.unit_type === XRS && r.status === 'ทั้งแห่ง')].map((r) => String(r.ucode)));
+  const xDone = (S) => new Set([...xConf(S), ...xRows(S).filter((r) => r.unit_type === XRS && r.status === 'ทั้งแห่ง' && r.asof >= '2026')].map((r) => String(r.ucode)));
   function xferNotes(box, S) {
     const done = xDone(S);
     const R = xRows(S).filter((r) => S.province === ALL || r.province === S.province);
-    const rounds = [...new Set(R.map((r) => r.asof))].sort().reverse();
+    const rounds = [...new Set(R.map((r) => r.asof))].sort().reverse().slice(0, 2); // 2 รอบล่าสุดที่พบ รายการทั้งปีอยู่ในเมนูการถ่ายโอน
     box.replaceChildren(...rounds.map((a) => {
       const by = d3.rollups(R.filter((r) => r.asof === a), (v) => ({
         u: v.filter((r) => r.unit_type === XRS).length, w: v.filter((r) => r.unit_type === XRS && done.has(String(r.ucode))).length,
@@ -1444,7 +1467,7 @@ dash.calc('line_delta', {
     document.querySelector('#xs-tb tfoot').replaceChildren(tr(tot, true));
     ['xs-tb', 'xu-tb'].forEach((id) => document.getElementById(id).classList.toggle('no-other', !tot.o));
     const seen = new Set(R.map((r) => String(r.ucode)));
-    const L = [...R.map((r) => (r.unit_type === XRS && done.has(String(r.ucode)) ? { ...r, status: 'ทั้งแห่ง' } : r)), ...C.filter((r) => !seen.has(String(r.ucode))).map((r) => ({ ...r, status: 'ทั้งแห่ง', gov: 0, moph: 0, other: 0 }))].filter((r) => S.province === ALL || r.province === S.province)
+    const L = [...R.map((r) => (r.unit_type === XRS ? { ...r, status: done.has(String(r.ucode)) ? 'ทั้งแห่ง' : 'บางส่วน' } : r)), ...C.filter((r) => !seen.has(String(r.ucode))).map((r) => ({ ...r, status: 'ทั้งแห่ง', gov: 0, moph: 0, other: 0 }))].filter((r) => S.province === ALL || r.province === S.province)
       .sort((a, b) => (a.asof === b.asof ? a.province.localeCompare(b.province, 'th') || a.amphur.localeCompare(b.amphur, 'th') || a.unit.localeCompare(b.unit, 'th') : a.asof < b.asof ? 1 : -1));
     document.getElementById('xu-n').textContent = fmt(new Set(L.map((r) => String(r.ucode))).size) + ' หน่วยงาน · บุคลากร ' + fmt(d3.sum(L, (r) => r.gov + r.moph + r.other)) + ' คน · เรียงจากรอบล่าสุด';
     const ub = document.querySelector('#xu-tb tbody'); ub.replaceChildren();
@@ -1469,6 +1492,7 @@ dash.calc('line_delta', {
     xferNotes(xn, S);
     drawXfer(S);
     const upEl = document.getElementById('sub-up'), snap = rowsOf('snapshots').find((r) => r.asof === S.asof);
+    { const g = document.getElementById('gapnote'); g.hidden = !(snap && snap.no_j18); g.textContent = snap && snap.no_j18 ? '⚠️ ' + snap.no_j18 : ''; document.getElementById('th-ret5').textContent = 'เกษียณ ' + retFY(S.asof) + '–' + String(retFY(S.asof) + 4).slice(2); }
     upEl.setAttribute('data-where', 'asof=' + S.asof); upEl.textContent = snap ? thDate(snap.uploaded) : '—';
     const scopeTxt = (S.unit ? (U ? U.unit : 'หน่วยงานที่เลือก') : (S.province === ALL ? 'ทั้งเขต' : 'จ.' + S.province) + (S.utype === ALL ? '' : ' · ' + S.utype + ' ทุกแห่ง')) + (S.ptype === ALL ? '' : ' · ' + S.ptype);
 
@@ -1508,7 +1532,7 @@ dash.calc('line_delta', {
       card(ICONS.clock, '#E3EBDA', '#5E7D4F', 'เกษียณใน 5 ปีงบ', 'คน', SA.map((r) => r.retire5), L(la) && la.d_retire5, false); }
     { const n = document.getElementById('k-vac'); n.setAttribute('data-source', c.kpi); n.setAttribute('data-field', 'vacant'); n.setAttribute('data-where', where.replace('src=' + S.src, 'src=j18')); n.classList.toggle('dash-skeleton', ks === 'loading');
       n.textContent = KJ ? fmt(KJ.vacant) : '—'; const f = document.getElementById('k-vac-f'); f.replaceChildren(); if (KJ) { f.append(chip(KJ.d_vacant, false)); f.append(pct(KJ.vac_rate) + ' ของตำแหน่ง' + (isVac ? '' : ' · ตาม จ.18')); } }
-    kv('k-ret', 'retire5', K ? fmt(K.retire5) : '—', (f) => f.append(pct(K.retire5_rate) + ' ของผู้ครอง · ปีงบ 2570–2574'));
+    kv('k-ret', 'retire5', K ? fmt(K.retire5) : '—', (f) => f.append(pct(K.retire5_rate) + ' ของผู้ครอง · ปีงบ ' + RET5(S.asof)));
     kv('k-leave', 'leave', K ? fmt(K.leave) : '—', (f) => { f.append(chip(K.d_leave, false)); f.append(pct(K.leave_rate) + ' ของผู้ครอง'); });
     document.getElementById('k-cross-l').textContent = isVac ? 'สังกัดที่นี่ แต่ไปปฏิบัติที่อื่น' : 'มาปฏิบัติที่นี่ แต่สังกัดที่อื่น';
     kv('k-cross', 'cross', K ? fmt(K.cross) : '—', (f) => { f.append(chip(K.d_cross, false)); f.append('ไม่ตรง จ.18'); });
@@ -1530,7 +1554,7 @@ dash.calc('line_delta', {
       const topL = L.slice().sort((a, b2) => (isVac ? b2.vacant - a.vacant : b2.filled - a.filled))[0];
       if (topL) li(isVac ? 'สายงานที่ว่างมากที่สุด: ' : 'สายงานที่มีคนมากที่สุด: ', b(topL.line), ' ' + fmt(isVac ? topL.vacant : topL.filled) + (isVac ? ' อัตรา' : ' คน'));
       if (S.province === ALL && !S.unit && T.length) { const hiT = T.slice().sort((a, b2) => (isVac ? b2.vac_rate - a.vac_rate : b2.hc - a.hc))[0]; li(isVac ? 'จังหวัดที่อัตราว่างสูงสุด: ' : 'จังหวัดที่มีผู้ปฏิบัติงานมากที่สุด: ', b(hiT.province), ' ' + (isVac ? pct(hiT.vac_rate) : fmt(hiT.hc) + ' คน')); }
-      li('อีก 5 ปีงบ (2570–2574) จะเกษียณ ', b(fmt(K.retire5)), ' คน หรือ ' + pct(K.retire5_rate) + ' ของผู้ครอง');
+      li('อีก 5 ปีงบ (' + RET5(S.asof) + ') จะเกษียณ ', b(fmt(K.retire5)), ' คน หรือ ' + pct(K.retire5_rate) + ' ของผู้ครอง');
       if (K.leave) li('ลาศึกษาอยู่ ', b(fmt(K.leave)), ' คน ครองตำแหน่งแต่ยังไม่ได้ปฏิบัติงาน');
     }
 
@@ -1632,7 +1656,7 @@ dash.calc('line_delta', {
     const RD = rounds.find((r) => r.asof === docAsof);
     const rbox = document.getElementById('doc-round');
     const sel = el('select'); sel.setAttribute('aria-label', 'รอบข้อมูลแพทย์');
-    rounds.forEach((r, i) => sel.append(new Option(thDate(r.asof) + (i === 0 ? ' (ล่าสุด)' : ''), r.asof)));
+    rounds.forEach((r, i) => sel.append(new Option(thDate(r.asof) + (r.asof === LATEST() ? ' (ล่าสุด)' : ''), r.asof)));
     sel.value = docAsof; sel.addEventListener('change', () => { docAsof = sel.value; drawDoc(P()); });
     const lab = el('label'); lab.append('ข้อมูล ณ ', sel);
     rbox.replaceChildren(el('span', null, 'ที่มา: ' + (RD ? RD.source : '—')), el('span', null, RD ? RD.note : ''));
@@ -1796,7 +1820,7 @@ dash.calc('line_delta', {
   }
   const cmpHead = (first) => { const tr = el('tr'); tr.append(el('th', null, first || '')); cmpSel.forEach((u, i) => { const x = cmpInfo(u), th = el('th'), d = el('div', 'u'); d.append(sw(C(i)), x.unit); th.append(d, el('small', null, x.unit_type + ' · ' + x.province)); tr.append(th); }); const h = el('thead'); h.append(tr); return h; };
   const cmpEmpty = (tb, msg) => { const tr = el('tr'), td = el('td', 'zero', msg); td.colSpan = 5; tr.append(td); const b = el('tbody'); b.append(tr); tb.replaceChildren(b); };
-  const cmpDocTot = (u, a, S) => rowsOf('doc_spec').filter((r) => r.asof === a && r.src === S.src && r.scope === 'u|' + u && r.ptype === S.ptype && r.level === 'total');
+  const cmpDocTot = (u, a, S) => rawOf('doc_spec').filter((r) => r.asof === a && r.src === S.src && r.scope === 'u|' + u && r.ptype === S.ptype && r.level === 'total');
   function cmpKpi(S) {
     const tb = document.getElementById('cmp-kpi');
     if (!cmpSel.length) { cmpEmpty(tb, 'เลือกหน่วยงานอย่างน้อย 1 แห่งเพื่อเริ่มเปรียบเทียบ'); return; }
@@ -1819,7 +1843,7 @@ dash.calc('line_delta', {
         { n: k.leave, p: k.leave_rate, d: k.d_leave, up: false, cmp: k.leave_rate },
         { n: k.cross, p: rate(k.cross, k.hc), d: k.d_cross, up: false, cmp: rate(k.cross, k.hc) },
         { n: k.retire5, p: k.retire5_rate, d: k.d_retire5, up: false, cmp: k.retire5_rate },
-        hasDoc ? { n: docN, d: docP.length || (k.prev_asof && rowsOf('doc_spec').some((r) => r.asof === k.prev_asof)) ? docN - sum(docP) : null, up: true, cmp: docN } : { na: true },
+        hasDoc ? { n: docN, d: docP.length || (k.prev_asof && rawOf('doc_spec').some((r) => r.asof === k.prev_asof && r.src === S.src)) ? docN - sum(docP) : null, up: true, cmp: docN } : { na: true },
         { p: rate(gov ? gov.hc : 0, all ? all.hc : 0), only: true },
         { p: rate(sum(sex.filter((r) => r.key === 'หญิง')), sum(sex)), only: true },
         { p: rate(hiLv, sum(lv)), only: true },
@@ -1827,7 +1851,7 @@ dash.calc('line_delta', {
     });
     const ROWS = [
       ['บุคลากร (ผู้ครองตำแหน่ง)', S.src === 'act' ? 'นับตามที่ปฏิบัติงานจริง' : 'นับตามตำแหน่งที่สังกัด'], ['ตำแหน่งว่าง', 'ตาม จ.18 · % ของตำแหน่งทั้งหมด'], ['ลาศึกษา', '% ของผู้ครอง'],
-      ['ไม่ตรง จ.18 (ข้ามหน่วยงาน)', '% ของผู้ครอง'], ['เกษียณใน 5 ปีงบ', 'ปีงบ 2570–2574 · % ของผู้ครอง'], ['นายแพทย์', 'รวมผู้ไม่มีวุฒิบัตรสาขา'],
+      ['ไม่ตรง จ.18 (ข้ามหน่วยงาน)', '% ของผู้ครอง'], ['เกษียณใน 5 ปีงบ', 'ปีงบ ' + RET5(S.asof) + ' · % ของผู้ครอง'], ['นายแพทย์', 'รวมผู้ไม่มีวุฒิบัตรสาขา'],
       ['สัดส่วนข้าราชการ', '% ของผู้ครองทุกประเภท'], ['สัดส่วนเพศหญิง', ''], ['ชำนาญการพิเศษขึ้นไป', '% ของผู้ที่มีระดับตำแหน่ง (ข้าราชการ)'],
     ];
     const body = el('tbody');
@@ -1906,5 +1930,5 @@ dash.calc('line_delta', {
 })();
 </script>
 </div>
-<script>window.addEventListener('load',()=>dash.__load({"facts": "facts.csv", "lines": "lines.csv", "retire": "retire.csv", "units": "units.csv", "docs": "docs.csv", "snapshots": "snapshots.json", "doc_rounds": "doc_rounds.json", "mapgeo": "mapgeo.json", "transfer_units": "transfer_units.csv", "transfer_confirmed": "transfer_confirmed.csv", "rpst_master": "rpst_master.csv", "trend_u": "trend_u.csv"}, ['facts_u', 'lines_u', 'retire_u']));</script>
+<script>window.addEventListener('load',()=>dash.__load({"snapshots": "snapshots.json", "doc_rounds": "doc_rounds.json", "mapgeo": "mapgeo.json", "transfer_units": "transfer_units.csv", "transfer_confirmed": "transfer_confirmed.csv", "rpst_master": "rpst_master.csv"}, ['facts_u', 'lines_u', 'retire_u'], ['facts', 'lines', 'retire', 'units', 'docs', 'trend_u']));</script>
 </body></html>

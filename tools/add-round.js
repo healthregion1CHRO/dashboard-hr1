@@ -8,17 +8,18 @@
 //   node tools/add-round.js 2027-01-01 --uploaded 2027-01-15   กำหนดวันที่อัปโหลด (ค่าเริ่มต้น = วันนี้)
 //
 // ผลลัพธ์ (เมื่อไม่ใช้ --check):
-//   - เพิ่มแถวรอบใหม่ (เรียงตามวันที่ เพิ่มรอบย้อนหลังได้) ใน data/facts.csv, lines.csv, retire.csv, units.csv, docs.csv
-//   - สร้าง data/facts_u_YYYYMMDD.csv, lines_u_YYYYMMDD.csv, retire_u_YYYYMMDD.csv
+//   - ข้อมูลแยกโฟลเดอร์ตามปี พ.ศ. ของรอบ: data/<ปี>/ (สร้างให้เองเมื่อขึ้นปีใหม่)
+//   - เพิ่มแถวรอบใหม่ (เรียงตามวันที่ เพิ่มรอบย้อนหลังได้) ใน <ปี>/facts.csv, lines.csv, retire.csv, units.csv, docs.csv
+//   - สร้าง <ปี>/facts_u_YYYYMMDD.csv, lines_u_YYYYMMDD.csv, retire_u_YYYYMMDD.csv
 //   - เพิ่มรอบใน data/snapshots.json, data/doc_rounds.json
-//   - สร้าง data/trend_u.csv ใหม่ (หน้าเว็บอ่านรายการรอบจาก snapshots.json เอง ไม่ต้องแก้ index.html)
+//   - สร้าง <ปี>/trend_u.csv ใหม่ (หน้าเว็บอ่านรายการรอบจาก snapshots.json เอง ไม่ต้องแก้ index.html)
 //   - แก้รายการรอบใน README.md
 //   - ตรวจการถ่ายโอน รพ.สต. เทียบกับรอบก่อน แล้วบันทึก data/transfer_units.csv (ต้องมีไฟล์ xlsx ของรอบก่อนในโฟลเดอร์เดียวกัน)
 // ไม่มีข้อมูลรายบุคคลออกไปในไฟล์ผลลัพธ์ — เป็นยอดรวมระดับจังหวัด/หน่วยงานเท่านั้น
 
 const fs = require('fs');
 const path = require('path');
-const { DEFAULT_SRC, ROOT, DATA, readRound, cell } = require('./lib');
+const { DEFAULT_SRC, ROOT, DATA, readRound, cell, beOf, yearDir, retFY: retFYof } = require('./lib');
 const transfers = require('./transfers');
 const trend = require('./trend');
 
@@ -31,7 +32,11 @@ if (!asof) { console.error('usage: node tools/add-round.js YYYY-MM-DD [--check] 
 const SRC_DIR = opt('--src') || DEFAULT_SRC;
 const today = new Date(); const pad = (n) => String(n).padStart(2, '0');
 const UPLOADED = opt('--uploaded') || `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
-const YMD = asof.replace(/-/g, '');
+const YMD = asof.replace(/-/g, ''), YEAR = beOf(asof), YDIR = yearDir(asof);
+// รอบที่ไฟล์ จ.18 จากต้นทางไม่ครบ: ไม่นำข้อมูล จ.18 มาแสดง (หน้าเว็บแจ้งเหตุผลจาก snapshots.json) ถ้าได้ไฟล์ที่ครบแล้ว ให้ลบออกจากรายการนี้แล้วรัน --replace
+const BAD_J18 = {
+  '2025-09-01': 'ไฟล์ จ.18 รอบนี้ไม่ครบ (มีพนักงานกระทรวง 1,565 จากปกติราว 13,000 ตำแหน่ง) จึงยังไม่แสดงข้อมูลตาม จ.18',
+};
 
 // ---------- read xlsx ----------
 const curRound = readRound(SRC_DIR, asof);
@@ -44,7 +49,7 @@ const ptypeOf = (v) => String(v).replace(/^\d+\./, '');
 const T = (v) => String(v ?? '').trim();
 const S = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
 const fyOf = (d) => d.getUTCFullYear() + 543 + (d.getUTCMonth() >= 9 ? 1 : 0); // ปีงบประมาณ พ.ศ. (เริ่ม ต.ค.)
-const retFY = Math.max(fyOf(asofD), 2570); // ปีงบแรกที่นับเกษียณ: รอบในปีงบ 2569 ใช้ 2570 เพื่อให้ทุกรอบเทียบกันได้ (หน้าเว็บแสดง 2570–2574)
+const retFY = retFYof(asof); // ปีงบแรกที่นับเกษียณ (ปี พ.ศ. ของรอบ + 1)
 const UTYPE_FIX = { 5595: 'รพศ.' }; // รพ.ลำพูน จัดเป็น รพศ.
 const SPEC_FIX = {
   'อนุสาขากุมารเวชศาสตร์โรคเลือด': 'สาขากุมารเวชศาสตร์โรคเลือด',
@@ -57,6 +62,18 @@ const SPEC_FIX = {
   'อนุสาขาอายุรศาสตร์โรคต่อมไร้ท่อและเมตะบอลิสม': 'อนุสาขาอายุรศาสตร์โรคต่อมไร้ท่อและเมแทบอลิซึม',
   'สาขาโสต นาสิก ลาริงซ์วิทยา': 'สาขาโสต ศอ นาสิกวิทยา',
   'อนุสาขามะเร็งวิทยานรีเวช': 'อนุสาขามะเร็งนรีเวชวิทยา',
+  // ชื่อที่ใช้ในไฟล์ปี 2567 ถึงต้นปี 2568
+  'อนุสาขาอายุรศาสตร์โรคระบบการหายใจและภาวะวิกฤติโรคระบบการหายใจ': 'อนุสาขาอายุรศาสตร์โรคระบบการหายใจและภาวะวิกฤตโรคระบบการหายใจ',
+  'อนุสาขาอายุรศาสตร์โรคระบบหายใจและภาวะวิกฤตโรคระบบการหายใจ': 'อนุสาขาอายุรศาสตร์โรคระบบการหายใจและภาวะวิกฤตโรคระบบการหายใจ',
+  'ออร์โธปิดิกส์': 'สาขาศัลยศาสตร์ออร์โธปิดิกส์',
+  'ศัลยศาสตร์ออร์โธปิดิกส์': 'สาขาศัลยศาสตร์ออร์โธปิดิกส์',
+  'เวชศาสตร์ป้องกัน แขนงสุขภาพจิตชุมชน': 'สาขาเวชศาสตร์ป้องกัน แขนงสุขภาพจิตชุมชน',
+  'สูติศาสตร์และนรีเวชวิทยา': 'สาขาสูติศาสตร์-นรีเวชวิทยา',
+  'อายุรศาสตร์โรคหัวใจ': 'สาขาอายุรศาสตร์โรคหัวใจ',
+  'จิตเวชศาสตร์เด็กและวัยรุ่น': 'สาขาจิตเวชศาสตร์เด็กและวัยรุ่น',
+  'เวชปฏิบัติทั่วไป': 'สาขาเวชปฏิบัติทั่วไป',
+  'โสต นาสิก ลาริงซ์วิทยา': 'สาขาโสต ศอ นาสิกวิทยา',
+  'กุมารเวชศาสตร์โรคเลือด': 'สาขากุมารเวชศาสตร์โรคเลือด',
 };
 function tenure(d) {
   if (!d) return null;
@@ -85,7 +102,7 @@ const SRC = {
     gender: S(r[55]), study: S(r[67]) === 'ลาศึกษา', enroll: ser2d(r[58]), retire: ser2d(r[57]), level: level(r[78]),
     line: S(r[74]), spec: S(r[129]), cross: CROSS(r[1]),
   })),
-  j18: j18.rows.map((r) => {
+  j18: (BAD_J18[asof] ? [] : j18.rows).map((r) => {
     const occ = r[57] === '1.มีคนครอง';
     return fixUnit({
       ptype: ptypeOf(r[0]), occ, ucode: String(r[18]), unit: T(r[19]) + T(r[20]), province: S(r[15]), utype: S(r[22]),
@@ -97,8 +114,12 @@ const SRC = {
 
 // กลุ่มสาขาแพทย์: ใช้คู่ สาขา -> กลุ่ม จาก docs.csv เดิม
 const GROUP = new Map();
-for (const l of fs.readFileSync(path.join(DATA, 'docs.csv'), 'utf8').trim().split(/\r?\n/).slice(1)) { const c = l.split(','); GROUP.set(c[7], c[6]); }
+for (const y of fs.readdirSync(DATA).filter((d) => /^\d{4}$/.test(d)).sort()) {
+  const f = path.join(DATA, y, 'docs.csv'); if (!fs.existsSync(f)) continue;
+  for (const l of fs.readFileSync(f, 'utf8').trim().split(/\r?\n/).slice(1)) { const c = l.split(','); GROUP.set(c[7], c[6]); }
+}
 GROUP.set('อนุสาขาภาพวินิจฉัยระบบประสาท', 'รังสีวิทยา');
+GROUP.set('อนุสาขาศัลยศาสตร์ทางมือและจุลศัลยศาสตร์', 'ออร์โธปิดิกส์');
 const unknownSpec = new Set();
 const groupOf = (sp) => { if (GROUP.has(sp)) return GROUP.get(sp); unknownSpec.add(sp); return 'สาขาอื่น ๆ'; };
 
@@ -168,7 +189,7 @@ for (const [k, rows] of Object.entries(out)) {
   const key = k.startsWith('facts') ? (r) => [DIM_ORDER.indexOf(r[4]), r[1], r[2], r[3], r[5]] : (r) => r;
   rendered[k] = rows.slice().sort((a, b) => cmp(key(a), key(b))).map((r) => r.map(cell).join(','));
 }
-const fileOf = (k) => path.join(DATA, k.endsWith('_u') ? `${k}_${YMD}.csv` : `${k}.csv`);
+const fileOf = (k) => path.join(YDIR, k.endsWith('_u') ? `${k}_${YMD}.csv` : `${k}.csv`);
 
 if (CHECK) {
   let allOk = true;
@@ -187,10 +208,12 @@ if (CHECK) {
   process.exit(0);
 }
 
+fs.mkdirSync(YDIR, { recursive: true });
+for (const k of Object.keys(rendered)) if (!k.endsWith('_u') && !fs.existsSync(fileOf(k))) fs.writeFileSync(fileOf(k), HDR[k] + '\n'); // ปีใหม่
 // กันเขียนซ้ำ
 if (!REPLACE) for (const k of Object.keys(rendered)) {
   const f = fileOf(k);
-  if (k.endsWith('_u') ? fs.existsSync(f) : fs.readFileSync(f, 'utf8').includes('\n' + asof + ',')) {
+  if (k.endsWith('_u') ? fs.existsSync(f) : fs.readFileSync(f, 'utf8').includes('\n' + asof + ',')) { // ไฟล์รวมของปี
     throw new Error(`รอบ ${asof} มีอยู่แล้วใน ${path.basename(f)} — ใช้ --check เพื่อเทียบ หรือ --replace เพื่อเขียนทับ`);
   }
 }
@@ -208,9 +231,10 @@ for (const [k, lines] of Object.entries(rendered)) {
 }
 const pyJson = (v) => JSON.stringify(v).replace(/":/g, '": ').replace(/,"/g, ', "').replace(/\},\{/g, '}, {') + '\n';
 const sj = JSON.parse(fs.readFileSync(path.join(DATA, 'snapshots.json'), 'utf8'));
-const prevAsof = sj.map((x) => x.asof).filter((a) => a < asof).sort().pop();
+const prevAsof = sj.map((x) => x.asof).filter((a) => a < asof && !BAD_J18[a]).sort().pop(); // รอบก่อนที่ จ.18 ครบ
 const byAsof = (a, b) => (a.asof < b.asof ? -1 : 1);
 if (!sj.some((x) => x.asof === asof)) sj.push({ asof, uploaded: UPLOADED });
+{ const me = sj.find((x) => x.asof === asof); if (BAD_J18[asof]) me.no_j18 = BAD_J18[asof]; else delete me.no_j18; }
 sj.sort(byAsof);
 fs.writeFileSync(path.join(DATA, 'snapshots.json'), pyJson(sj));
 const dr = JSON.parse(fs.readFileSync(path.join(DATA, 'doc_rounds.json'), 'utf8'));
@@ -219,11 +243,12 @@ dr.sort(byAsof);
 fs.writeFileSync(path.join(DATA, 'doc_rounds.json'), pyJson(dr));
 console.log('เพิ่มรอบใน snapshots.json, doc_rounds.json (uploaded', UPLOADED + ')');
 
-const tr = trend.build();
+const tr = trend.build(YEAR);
 console.log('เขียน trend_u.csv', tr.rows, 'แถว', tr.rounds, 'รอบ');
+for (const y of [YEAR, YEAR + 1]) trend.syncBase(y); // แถวรอบสุดท้ายของปีก่อน ใช้เทียบกับรอบแรกของปี
 
 // การถ่ายโอน รพ.สต. ให้ อบจ.: เทียบกับรอบก่อน แล้วบันทึก data/transfer_units.csv
-if (prevAsof && !argv.includes('--no-transfers')) {
+if (prevAsof && !BAD_J18[asof] && !argv.includes('--no-transfers')) {
   try {
     const rows = transfers.detect(readRound(SRC_DIR, prevAsof), curRound, asof);
     transfers.save(asof, rows);

@@ -66,8 +66,9 @@ async function task2(b) {
   await p.selectOption('#f-ptype', 'ข้าราชการ'); await p.waitForTimeout(300);
   ok((await cell(p, 1, 1).catch(() => '')) !== hc0, 'ptype filter changes hc cell');
   await p.selectOption('#f-ptype', 'ทั้งหมด'); await p.waitForTimeout(200);
+  await p.selectOption('#f-year', await p.$eval('#f-year option:last-child', (o) => o.value)); await p.waitForTimeout(100); await p.waitForFunction(() => !document.getElementById('hx-busy')); await p.waitForTimeout(200); // the oldest year
   const oldest = await p.$$eval('#f-asof option', (o) => o[o.length - 1].value);
-  await p.selectOption('#f-asof', oldest); await p.waitForTimeout(300);
+  await p.selectOption('#f-asof', oldest); await p.waitForTimeout(100); await p.waitForFunction(() => !document.getElementById('hx-busy')); await p.waitForTimeout(300);
   ok((await p.$eval('#cmp-kpi', (t) => t.innerText)).includes('ไม่มีรอบก่อนให้เทียบ'), 'oldest round → no-prev text');
   await p.click('#hx [data-theme=dark]').catch(() => p.click('button[data-theme=dark]')); await p.waitForTimeout(200);
   ok(p.errors.length === 0, 'no page errors (content, dark)', p.errors.join(' | '));
