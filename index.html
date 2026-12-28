@@ -510,10 +510,7 @@
 </div>
 <div class="hx-tip" id="hx-tip"></div>
 <script>
-const ROUNDS = ['20260901', '20261001', '20261101', '20261201'];
-dash.calc('facts_u', { title: 'บุคลากรตามมิติ รายหน่วยงาน (ทุกรอบ)', description: 'รวมไฟล์รายหน่วยงานแยกรอบ (facts_u_ปปปปดดวว) ของทุกรอบข้อมูลเข้าด้วยกัน', inputs: ROUNDS.map((r) => 'facts_u_' + r), fn: (...rounds) => rounds.flat() });
-dash.calc('lines_u', { title: 'รายสายงาน รายหน่วยงาน (ทุกรอบ)', description: 'รวมไฟล์รายสายงานรายหน่วยงานแยกรอบ (lines_u_ปปปปดดวว) ของทุกรอบข้อมูลเข้าด้วยกัน', inputs: ROUNDS.map((r) => 'lines_u_' + r), fn: (...rounds) => rounds.flat() });
-dash.calc('retire_u', { title: 'เกษียณรายปีงบ รายหน่วยงาน (ทุกรอบ)', description: 'รวมไฟล์เกษียณรายหน่วยงานแยกรอบ (retire_u_ปปปปดดวว) ของทุกรอบข้อมูลเข้าด้วยกัน', inputs: ROUNDS.map((r) => 'retire_u_' + r), fn: (...rounds) => rounds.flat() });
+// facts_u, lines_u, retire_u (รายหน่วยงาน) โหลดเฉพาะรอบที่เลือกกับรอบก่อนหน้า — ดู __load ใน runtime.js; แนวโน้มทุกรอบใช้ trend_u
 dash.calc('facet', {
   title: 'สัดส่วนตามมิติ',
   description: 'จำนวนตามมิติ (หน่วยงาน เพศ ระดับ อายุงาน สถานะ) ต่อแหล่งข้อมูล จังหวัด ประเภทบุคลากร พร้อมยอด "ทั้งหมด"',
@@ -573,19 +570,14 @@ dash.calc('line_sum', {
 dash.calc('kpi_u', {
   title: 'ตัวเลขสรุปรายหน่วยงาน',
   description: 'ผู้ครอง ปฏิบัติงาน ลาศึกษา ตำแหน่งว่าง ไม่ตรง จ.18 และเกษียณปีงบ 2570–2574 ต่อแหล่งข้อมูล หน่วยงาน ประเภทบุคลากร',
-  inputs: ['facts_u', 'retire_u'],
-  fn: (facts_u, retire_u) => {
+  inputs: ['trend_u'],
+  fn: (trend_u) => {
     const m = new Map();
     const get = (a, s, u, t) => { const k = [a, s, u, t].join('|'); if (!m.has(k)) m.set(k, { asof: a, src: s, ucode: u, ptype: t, hc: 0, active: 0, leave: 0, vacant: 0, cross: 0, retire5: 0 }); return m.get(k); };
-    for (const r of facts_u) for (const t of [r.ptype, 'ทั้งหมด']) {
-      const o = get(r.asof, r.src, r.ucode, t), n = Number(r.n);
-      if (r.dim === 'pos' && r.key === 'มีคนครอง') o.hc += n;
-      if (r.dim === 'pos' && r.key === 'ว่าง') o.vacant += n;
-      if (r.dim === 'status' && r.key === 'ปฏิบัติงาน') o.active += n;
-      if (r.dim === 'status' && r.key === 'ลาศึกษา') o.leave += n;
-      if (r.dim === 'cross' && r.key !== 'ตรง จ.18') o.cross += n;
+    for (const r of trend_u) for (const t of [r.ptype, 'ทั้งหมด']) {
+      const o = get(r.asof, r.src, r.ucode, t);
+      for (const c of ['hc', 'active', 'leave', 'vacant', 'cross', 'retire5']) o[c] += Number(r[c]);
     }
-    for (const r of retire_u) { const fy = Number(r.fy); if (fy < 2570 || fy > 2574) continue; for (const t of [r.ptype, 'ทั้งหมด']) get(r.asof, r.src, r.ucode, t).retire5 += Number(r.n); }
     for (const o of m.values()) { o.positions = o.hc + o.vacant; o.vac_rate = o.positions ? o.vacant / o.positions : 0; o.leave_rate = o.hc ? o.leave / o.hc : 0; o.retire5_rate = o.hc ? o.retire5 / o.hc : 0; }
     const ds = [...new Set([...m.values()].map((o) => o.asof))].sort();
     for (const [k, o] of m) {
@@ -629,25 +621,17 @@ dash.calc('line_u', {
 dash.calc('kpi_t', {
   title: 'ตัวเลขสรุปตามประเภทหน่วยงาน',
   description: 'ยอดรวมผู้ครอง ปฏิบัติงาน ลาศึกษา ตำแหน่งว่าง ไม่ตรง จ.18 และเกษียณปีงบ 2570–2574 ของทุกหน่วยในประเภทเดียวกัน ต่อแหล่งข้อมูล จังหวัด (รวม "ทั้งหมด") ประเภทหน่วยงาน ประเภทบุคลากร',
-  inputs: ['facts_u', 'retire_u', 'units'],
-  fn: (facts_u, retire_u, units) => {
+  inputs: ['trend_u', 'units'],
+  fn: (trend_u, units) => {
     const u = new Map(units.map((r) => [r.asof + '|' + r.src + '|' + r.ucode, r]));
     const m = new Map();
     const get = (a, s, p, ut, t) => { const k = [a, s, p, ut, t].join('|'); if (!m.has(k)) m.set(k, { asof: a, src: s, province: p, utype: ut, ptype: t, hc: 0, active: 0, leave: 0, vacant: 0, cross: 0, retire5: 0 }); return m.get(k); };
-    for (const r of facts_u) {
+    for (const r of trend_u) {
       const x = u.get(r.asof + '|' + r.src + '|' + r.ucode); if (!x || !x.unit_type) continue;
       for (const p of [x.province, 'ทั้งหมด']) for (const t of [r.ptype, 'ทั้งหมด']) {
-        const o = get(r.asof, r.src, p, x.unit_type, t), n = Number(r.n);
-        if (r.dim === 'pos' && r.key === 'มีคนครอง') o.hc += n;
-        if (r.dim === 'pos' && r.key === 'ว่าง') o.vacant += n;
-        if (r.dim === 'status' && r.key === 'ปฏิบัติงาน') o.active += n;
-        if (r.dim === 'status' && r.key === 'ลาศึกษา') o.leave += n;
-        if (r.dim === 'cross' && r.key !== 'ตรง จ.18') o.cross += n;
+        const o = get(r.asof, r.src, p, x.unit_type, t);
+        for (const c of ['hc', 'active', 'leave', 'vacant', 'cross', 'retire5']) o[c] += Number(r[c]);
       }
-    }
-    for (const r of retire_u) {
-      const fy = Number(r.fy), x = u.get(r.asof + '|' + r.src + '|' + r.ucode); if (fy < 2570 || fy > 2574 || !x || !x.unit_type) continue;
-      for (const p of [x.province, 'ทั้งหมด']) for (const t of [r.ptype, 'ทั้งหมด']) get(r.asof, r.src, p, x.unit_type, t).retire5 += Number(r.n);
     }
     for (const o of m.values()) { o.positions = o.hc + o.vacant; o.vac_rate = o.positions ? o.vacant / o.positions : 0; o.leave_rate = o.hc ? o.leave / o.hc : 0; o.retire5_rate = o.hc ? o.retire5 / o.hc : 0; }
     const ds = [...new Set([...m.values()].map((o) => o.asof))].sort();
@@ -1298,6 +1282,8 @@ dash.calc('line_delta', {
   let lineSel = null; const luSort = { k: 'vacant', d: -1 };
   const pickLine = (ln) => { lineSel = lineSel === ln ? null : ln; draw(); const c = document.getElementById('card-lineunits'); if (!c.hidden) c.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
   document.querySelectorAll('#tb-lu th button').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.s; luSort.d = luSort.k === k ? -luSort.d : (k === 'unit' || k === 'province' ? 1 : -1); luSort.k = k; draw(); }));
+  // มีหลายรอบ: เว้นป้ายวันที่ไม่ให้ทับกัน โดยแสดงรอบล่าสุดเสมอ
+  const showLab = (i, n, step, w) => (n - 1 - i) % Math.max(1, Math.ceil(w / step)) === 0;
   function miniLine(box, pts, color, fmtF) {
     const H = 64; const [svg, Wd] = svgIn(box, H);
     if (pts.length < 2) { svg.append('text').attr('x', 4).attr('y', 36).attr('font-size', 11).attr('fill', 'var(--color-fg-muted)').text('ต้องมีอย่างน้อย 2 รอบ'); return; }
@@ -1306,9 +1292,9 @@ dash.calc('line_delta', {
     const y = d3.scaleLinear([ext[0] - pad, ext[1] + pad], [H - 16, 8]);
     svg.append('path').attr('d', d3.line().x((p) => x(p.asof)).y((p) => y(p.v))(pts)).attr('fill', 'none').attr('stroke', color).attr('stroke-width', 2.2).attr('stroke-linecap', 'round').attr('stroke-linejoin', 'round');
     pts.forEach((p, i) => {
-      svg.append('circle').attr('cx', x(p.asof)).attr('cy', y(p.v)).attr('r', i === pts.length - 1 ? 4 : 3).attr('fill', i === pts.length - 1 ? color : 'var(--card)').attr('stroke', color).attr('stroke-width', 2);
-      svg.append('text').attr('x', x(p.asof)).attr('y', H - 2).attr('text-anchor', i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle').attr('font-size', 10).attr('fill', 'var(--color-fg-muted)').text(thDate(p.asof).replace(/ 25(\d\d)$/, ' $1'));
-      svg.append('rect').attr('x', x(p.asof) - 14).attr('y', 0).attr('width', 28).attr('height', H).attr('fill', 'transparent').on('mousemove', (ev) => showTip(ev, box, thDate(p.asof), [[color, fmtF(p.v), '']])).on('mouseleave', hide);
+      svg.append('circle').attr('cx', x(p.asof)).attr('cy', y(p.v)).attr('r', i === pts.length - 1 ? 4 : x.step() < 24 ? 2 : 3).attr('fill', i === pts.length - 1 ? color : 'var(--card)').attr('stroke', color).attr('stroke-width', 2);
+      if (showLab(i, pts.length, x.step(), 66)) svg.append('text').attr('x', x(p.asof)).attr('y', H - 2).attr('text-anchor', i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle').attr('font-size', 10).attr('fill', 'var(--color-fg-muted)').text(thDate(p.asof).replace(/ 25(\d\d)$/, ' $1'));
+      svg.append('rect').attr('x', x(p.asof) - Math.min(28, x.step()) / 2).attr('y', 0).attr('width', Math.min(28, x.step())).attr('height', H).attr('fill', 'transparent').on('mousemove', (ev) => showTip(ev, box, thDate(p.asof), [[color, fmtF(p.v), '']])).on('mouseleave', hide);
     });
   }
   function multiLine(box, series, fmtF, onPick, sel) {
@@ -1321,7 +1307,7 @@ dash.calc('line_delta', {
     const all = series.flatMap((s) => s.pts.map((p) => p.v)), e = d3.extent(all), pad = (e[1] - e[0]) * 0.08 || 1;
     const y = d3.scaleLinear([e[0] - pad, e[1] + pad], [H - mb, mt]).nice();
     y.ticks(5).forEach((tk) => { svg.append('line').attr('x1', 44).attr('x2', Wd - lw).attr('y1', y(tk)).attr('y2', y(tk)).attr('stroke', 'var(--cds-chart-grid)'); svg.append('text').attr('x', 38).attr('y', y(tk)).attr('dy', '0.35em').attr('text-anchor', 'end').attr('font-size', 10.5).attr('fill', 'var(--color-fg-muted)').text(fmtF(tk)); });
-    dates.forEach((d) => svg.append('text').attr('x', x(d)).attr('y', H - 6).attr('text-anchor', 'middle').attr('font-size', 11).attr('fill', 'var(--color-fg-muted)').text(x.step() < 80 ? thShort(d) : thDate(d)));
+    dates.forEach((d, i) => showLab(i, dates.length, x.step(), 44) && svg.append('text').attr('x', x(d)).attr('y', H - 6).attr('text-anchor', 'middle').attr('font-size', 11).attr('fill', 'var(--color-fg-muted)').text(x.step() < 80 ? thShort(d) : thDate(d)));
     const ends = series.map((s, i) => ({ s, i, y: y(s.pts[s.pts.length - 1].v) })).sort((a, b) => a.y - b.y);
     for (let k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 14) ends[k].y = ends[k - 1].y + 14;
     for (let k = ends.length - 1; k >= 0; k--) { const lim = k === ends.length - 1 ? H - mb : ends[k + 1].y - 14; if (ends[k].y > lim) ends[k].y = lim; }
@@ -1334,7 +1320,7 @@ dash.calc('line_delta', {
       const last = s.pts[s.pts.length - 1];
       g.append('text').attr('x', x(last.asof) + 8).attr('y', yEnd.get(i)).attr('dy', '0.35em').attr('font-size', 11).attr('font-weight', sel === s.name ? 700 : 500).attr('fill', col).text(s.name + ' ' + fmtF(last.v));
     });
-    dates.forEach((d) => svg.append('rect').attr('x', x(d) - 16).attr('y', mt).attr('width', 32).attr('height', H - mt - mb).attr('fill', 'transparent')
+    dates.forEach((d) => svg.append('rect').attr('x', x(d) - Math.min(32, x.step()) / 2).attr('y', mt).attr('width', Math.min(32, x.step())).attr('height', H - mt - mb).attr('fill', 'transparent')
       .on('mousemove', (ev) => showTip(ev, box, thDate(d), series.map((s, i) => { const p = s.pts.find((q) => q.asof === d); return [C(i), s.name, p ? fmtF(p.v) : '—']; }).sort((a, b) => (a[2] < b[2] ? 1 : -1)))).on('mouseleave', hide));
   }
   function divBars(box, items, unit, onPick) {
@@ -1923,5 +1909,5 @@ dash.calc('line_delta', {
 })();
 </script>
 </div>
-<script>window.addEventListener('load',()=>dash.__load({"facts": "facts.csv", "lines": "lines.csv", "retire": "retire.csv", "units": "units.csv", "docs": "docs.csv", "snapshots": "snapshots.json", "doc_rounds": "doc_rounds.json", "mapgeo": "mapgeo.json", "transfer_units": "transfer_units.csv", "transfer_confirmed": "transfer_confirmed.csv", "facts_u_20260901": "facts_u_20260901.csv", "facts_u_20261001": "facts_u_20261001.csv", "facts_u_20261101": "facts_u_20261101.csv", "facts_u_20261201": "facts_u_20261201.csv", "lines_u_20260901": "lines_u_20260901.csv", "lines_u_20261001": "lines_u_20261001.csv", "lines_u_20261101": "lines_u_20261101.csv", "lines_u_20261201": "lines_u_20261201.csv", "retire_u_20260901": "retire_u_20260901.csv", "retire_u_20261001": "retire_u_20261001.csv", "retire_u_20261101": "retire_u_20261101.csv", "retire_u_20261201": "retire_u_20261201.csv"}));</script>
+<script>window.addEventListener('load',()=>dash.__load({"facts": "facts.csv", "lines": "lines.csv", "retire": "retire.csv", "units": "units.csv", "docs": "docs.csv", "snapshots": "snapshots.json", "doc_rounds": "doc_rounds.json", "mapgeo": "mapgeo.json", "transfer_units": "transfer_units.csv", "transfer_confirmed": "transfer_confirmed.csv", "trend_u": "trend_u.csv"}, ['facts_u', 'lines_u', 'retire_u']));</script>
 </body></html>
