@@ -418,7 +418,7 @@
     <section class="hx-card ins w12" id="card-ins" data-tabs="overview"><h2>💡 สิ่งที่ควรรู้รอบนี้</h2><ul id="ins-list"></ul></section>
     <section class="hx-card kpi w2" id="card-leave" data-tabs="overview"><div class="lab">ลาศึกษา</div><div class="big" style="color:#0284C7" id="k-leave" data-field="leave">—</div><div class="foot" id="k-leave-f"></div></section>
     <section class="hx-card kpi w2" id="card-cross" data-tabs="overview"><div class="lab" id="k-cross-l">ไปปฏิบัติข้ามหน่วย</div><div class="big" style="color:#7C3AED" id="k-cross" data-field="cross">—</div><div class="foot" id="k-cross-f"></div></section>
-    <section class="hx-card w5" id="card-tiles" data-tabs="overview units"><h2 id="tiles-h">อัตราตำแหน่งว่างรายจังหวัด</h2><p class="n" id="tiles-n">คลิกจังหวัดเพื่อกรองทั้งหน้า · ลูกศร = เปลี่ยนจากรอบก่อน</p><div class="hx-ch" id="ch-tiles" style="min-height:250px"></div></section>
+    <section class="hx-card w5" id="card-tiles" data-tabs="overview units"><h2 id="tiles-h">อัตราตำแหน่งว่างรายจังหวัด</h2><p class="n" id="tiles-n">คลิกแท่งเพื่อกรองทั้งหน้า · ลูกศร = เทียบรอบก่อน (เขียวดีขึ้น แดงแย่ลง)</p><div class="hx-ch" id="ch-tiles" style="min-height:250px"></div></section>
     <section class="hx-card w7" id="card-retire" data-tabs="overview retire"><h2>คลื่นเกษียณ 10 ปีงบข้างหน้า</h2><p class="n">ผู้ครองตำแหน่งที่ครบเกษียณรายปีงบ · ชี้จุดเพื่อดูแยกประเภทบุคลากร</p><div class="hx-ch" id="ch-retire"></div></section>
     <section class="hx-card w4" id="card-unit" data-tabs="overview units"><h2>ตามประเภทหน่วยงาน</h2><p class="n">คลิกชิ้นหรือรายการเพื่อกรองประเภทหน่วยงาน</p><div class="hx-ch" id="ch-unit"></div></section>
     <section class="hx-card w8" id="card-topvac" data-tabs="overview lines"><h2 id="topvac-h">สายงานที่ว่างมากที่สุด</h2><p class="n" id="topvac-n">จำนวนอัตราว่าง</p><div class="hx-ch" id="ch-topvac"></div></section>
@@ -1007,26 +1007,31 @@ dash.calc('line_delta', {
     svg.append('rect').attr('x', lx).attr('y', ly).attr('width', lw).attr('height', 24).attr('rx', 12).attr('fill', '#C8643B').attr('data-dim', '1');
     svg.append('text').attr('x', lx + lw / 2).attr('y', ly + 12).attr('dy', '0.35em').attr('text-anchor', 'middle').attr('font-size', 11.5).attr('font-weight', 700).attr('fill', '#fff').text(lab);
   }
+  const PROV_C = { 'เชียงใหม่': '#C8643B', 'เชียงราย': '#3F7CAC', 'ลำปาง': '#E3A857', 'ลำพูน': '#6E8B5A', 'แพร่': '#B5485D', 'น่าน': '#2A9D8F', 'พะเยา': '#7A5C9E', 'แม่ฮ่องสอน': '#8E5A3C' };
   function tiles(box, rows, S, isVac) {
     box.replaceChildren();
-    const pos = { 'เชียงราย': [3, 1], 'แม่ฮ่องสอน': [1, 2], 'เชียงใหม่': [2, 2], 'พะเยา': [3, 2], 'น่าน': [4, 2], 'ลำพูน': [2, 3], 'ลำปาง': [3, 3], 'แพร่': [4, 3] };
     const val = (r) => (isVac ? r.vac_rate : r.hc);
-    const vs = rows.map(val), lo = d3.min(vs) || 0, hi = d3.max(vs) || 1;
-    const wrap = el('div', 'tiles');
-    rows.forEach((r) => {
-      const p = pos[r.province]; if (!p) return;
-      const t = hi > lo ? (val(r) - lo) / (hi - lo) : 0.5;
-      const b = el('button', 'tile' + (S.province === r.province ? ' on' : ''));
-      b.style.gridColumn = p[0]; b.style.gridRow = p[1];
-      b.style.background = `color-mix(in srgb, ${isVac ? '#B5485D' : '#C8643B'} ${Math.round(14 + 62 * t)}%, var(--card))`;
-      const d = isVac ? r.d_vac_rate : r.d_hc;
-      const ds = d === null || d === undefined ? '' : ' · ' + (d > 0 ? '▲' : d < 0 ? '▼' : '■') + (isVac ? (Math.abs(d) * 100).toFixed(1) : fmt(Math.abs(d)));
-      b.append(el('b', null, r.province), el('span', 'rate', isVac ? pct(r.vac_rate) : fmt(r.hc)), el('small', null, (isVac ? 'ว่าง ' + fmt(r.vacant) : 'คน') + ds));
-      b.title = r.province + (isVac ? ' · ว่าง ' + fmt(r.vacant) + ' จาก ' + fmt(r.positions) + ' ตำแหน่ง' : ' · ' + fmt(r.hc) + ' คน');
-      b.addEventListener('click', () => dash.setParams({ province: S.province === r.province ? ALL : r.province, unit: '' }));
-      wrap.append(b);
+    const items = rows.filter((r) => PROV_C[r.province]).sort((a, b) => val(b) - val(a));
+    if (!items.length) { box.append(el('div', 'hx-empty', 'ไม่มีข้อมูลในตัวกรองนี้')); return; }
+    const vtxt = (r) => (isVac ? pct(r.vac_rate) : fmt(r.hc));
+    const dtxt = (r) => { const d = isVac ? r.d_vac_rate : r.d_hc; if (d === null || d === undefined) return null; return { t: (d > 0 ? '▲' : d < 0 ? '▼' : '■') + (isVac ? (Math.abs(d) * 100).toFixed(1) : fmt(Math.abs(d))), c: d === 0 ? 'var(--color-fg-muted)' : ((d > 0) === !isVac ? '#2F7D62' : '#B0413E') }; };
+    const rh = 30, H = items.length * rh + 4; const [svg, Wd] = svgIn(box, H);
+    const lw = d3.max(items, (r) => textW(svg, r.province, 12)) + 10;
+    const vw = d3.max(items, (r) => textW(svg, vtxt(r), 12) + (dtxt(r) ? textW(svg, dtxt(r).t, 11) + 8 : 0)) + 10;
+    const x = d3.scaleLinear([0, d3.max(items, val) || 1], [0, Math.max(10, Wd - lw - vw)]);
+    items.forEach((r, i) => {
+      const y = 2 + i * rh, on = S.province === ALL || S.province === r.province, w = Math.max(2, x(val(r)));
+      const g = svg.append('g').attr('opacity', on ? 1 : 0.35);
+      g.append('text').attr('x', lw - 8).attr('y', y + rh / 2).attr('dy', '0.35em').attr('text-anchor', 'end').attr('font-size', 12).attr('font-weight', S.province === r.province ? 700 : 400).attr('fill', 'var(--color-fg)').text(r.province);
+      svg.append('rect').attr('class', 'pbar').attr('data-prov', r.province).attr('data-v', val(r)).attr('x', lw).attr('y', y + 5).attr('height', rh - 10).attr('width', w).attr('rx', 6).attr('fill', PROV_C[r.province]).attr('opacity', on ? 1 : 0.35);
+      const t = g.append('text').attr('x', lw + w + 6).attr('y', y + rh / 2).attr('dy', '0.35em').attr('font-size', 12);
+      t.append('tspan').attr('font-weight', 700).attr('fill', 'var(--color-fg)').text(vtxt(r));
+      const d = dtxt(r); if (d) t.append('tspan').attr('dx', 6).attr('font-size', 11).attr('fill', d.c).text(d.t);
+      svg.append('rect').attr('class', 'pbar-hit').attr('data-prov', r.province).attr('x', 0).attr('y', y).attr('width', Wd).attr('height', rh).attr('fill', 'transparent').style('cursor', 'pointer')
+        .on('click', () => dash.setParams({ province: S.province === r.province ? ALL : r.province, unit: '' }))
+        .on('mousemove', (ev) => showTip(ev, box, r.province, isVac ? [[PROV_C[r.province], 'ว่าง ' + fmt(r.vacant) + ' จาก ' + fmt(r.positions) + ' ตำแหน่ง', pct(r.vac_rate)]] : [[PROV_C[r.province], 'ผู้ปฏิบัติงาน', fmt(r.hc) + ' คน']]))
+        .on('mouseleave', hide);
     });
-    box.append(wrap);
   }
   function unitDonut(box, items, S) {
     box.replaceChildren();
