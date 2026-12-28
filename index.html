@@ -1624,6 +1624,7 @@ dash.calc('line_delta', {
 
   let docGroup = null, docAsof = null, docSpec = null;
   function drawDoc(S) {
+    if (!visible('doc-kpi')) return; // ใช้เฉพาะแท็บแพทย์ · showTab วาดใหม่เมื่อเปิดแท็บ
     const kbox = document.getElementById('doc-kpi'), cbox = document.getElementById('ch-doc'), dbox = document.getElementById('doc-detail');
     const s = st('doc_spec');
     [kbox, cbox, dbox].forEach((b) => b.classList.toggle('dash-skeleton', s === 'loading'));
