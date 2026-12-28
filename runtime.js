@@ -22,7 +22,7 @@ window.dash = (() => {
   const busy = (msg) => {
     let n = document.getElementById('hx-busy');
     if (!msg) { n?.remove(); return; }
-    if (!n) { n = document.createElement('div'); n.id = 'hx-busy'; n.setAttribute('role', 'status'); n.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#7A3B22;color:#fff;padding:8px 18px;border-radius:999px;font-size:14px;z-index:99'; document.body.append(n); }
+    if (!n) { n = document.createElement('div'); n.id = 'hx-busy'; n.setAttribute('role', 'status'); n.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#10294F;color:#fff;padding:8px 18px;border-radius:999px;font-size:14px;z-index:99'; document.body.append(n); }
     n.textContent = msg;
   };
   const cached = (store, f) => { if (!store.has(f)) { const p = get(f); store.set(f, p); p.catch(() => store.delete(f)); } return store.get(f); };
