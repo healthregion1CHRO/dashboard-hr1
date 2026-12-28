@@ -1011,7 +1011,7 @@ dash.calc('line_delta', {
     svg.append('rect').attr('x', lx).attr('y', ly).attr('width', lw).attr('height', 24).attr('rx', 12).attr('fill', '#C8643B').attr('data-dim', '1');
     svg.append('text').attr('x', lx + lw / 2).attr('y', ly + 12).attr('dy', '0.35em').attr('text-anchor', 'middle').attr('font-size', 11.5).attr('font-weight', 700).attr('fill', '#fff').text(lab);
   }
-  const PROV_C = { 'เชียงใหม่': '#C8643B', 'เชียงราย': '#3F7CAC', 'ลำปาง': '#E3A857', 'ลำพูน': '#6E8B5A', 'แพร่': '#B5485D', 'น่าน': '#2A9D8F', 'พะเยา': '#7A5C9E', 'แม่ฮ่องสอน': '#8E5A3C' };
+  const PROV_C = { 'เชียงใหม่': '#C8643B', 'เชียงราย': '#3F7CAC', 'ลำปาง': '#E3A857', 'ลำพูน': '#6E8B5A', 'แพร่': '#B5485D', 'น่าน': '#2A9D8F', 'พะเยา': '#7A5C9E', 'แม่ฮ่องสอน': '#56687A' };
   function tiles(box, rows, S, isVac) {
     box.replaceChildren();
     const val = (r) => (isVac ? r.vac_rate : r.hc);
@@ -1153,8 +1153,9 @@ dash.calc('line_delta', {
     const unit = { filled: ' คน', vacant: ' อัตรา', rate: '', retire5: ' คน' }[mapMet];
     const vals = names.map((p) => val(p)).filter((v) => v !== null);
     const mx = d3.max(vals) || 1, lo = isRate ? Math.max(0, (d3.min(vals) || 0) - 0.005) : 0;
-    const hue = mapMet === 'vacant' || mapMet === 'rate' ? ['#F8EBDD', '#E9B65C', '#B5485D'] : mapMet === 'retire5' ? ['#F3EBDA', '#C9A35A', '#7D6B3A'] : ['#FAEDE3', '#E3A07A', '#A9512F'];
-    const col = (v) => (v === null || v === undefined ? 'var(--soft)' : d3.scaleLinear([lo, (lo + mx) / 2, mx], hue).clamp(true)(v));
+    // ทั้งเขต: สีประจำจังหวัด (PROV_C) ค่าดูจากตัวเลขบนแผนที่ · รายอำเภอ: ไล่เฉดสีของจังหวัดนั้นตามค่า เข้ม = มาก
+    const base = scope ? PROV_C[scope] : null, hue = scope ? [d3.interpolateRgb('#fff', base)(0.14), base] : null;
+    const col = (k, v) => (!scope ? PROV_C[k] : v === null || v === undefined ? 'var(--soft)' : d3.scaleLinear([lo, mx], hue).clamp(true)(v));
     document.getElementById('mp-h').textContent = 'แผนที่สายงาน: ' + mapLine + (scope ? ' · จ.' + scope + ' รายอำเภอ' : '');
     document.getElementById('mp-n').textContent = MET + (scope ? ' รายอำเภอ' : ' รายจังหวัด') + ' · ' + (ut ? S.utype + ' · ' : '') + 'ข้อมูล ณ ' + thDate(S.asof) + (scope ? ' · คลิกอำเภอเพื่อดูหน่วยงาน' : ' · คลิกจังหวัดเพื่อดูรายอำเภอ');
     // map
@@ -1166,19 +1167,21 @@ dash.calc('line_delta', {
     const proj = d3.geoMercator().fitExtent([[10, scope ? 40 : 10], [W - 10, H - 34]], fc), path = d3.geoPath(proj);
     const g = svg.append('g'); const onSel = scope ? mapAmp : null;
     feats.forEach(({ f, k }) => { const v = val(k);
-      g.append('path').attr('class', 'pv' + (onSel === k ? ' on' : '')).attr('d', path(f)).attr('fill', col(v)).attr('data-dim', '1')
+      g.append('path').attr('class', 'pv' + (onSel === k ? ' on' : '')).attr('d', path(f)).attr('fill', col(k, v)).attr('data-dim', '1').attr('data-k', k)
         .attr('opacity', !onSel || onSel === k ? 1 : 0.55)
         .on('click', () => { if (scope) { mapAmp = mapAmp === k ? null : k; draw(); } else dash.setParams({ province: k, unit: '' }); })
-        .on('mousemove', (ev) => { const a = A.get(k) || {}, j = J.get(k) || {}; showTip(ev, box, (scope ? 'อ.' : '') + k + ' · ' + mapLine, [[col(v), MET, ff(v) + unit], [null, isVac ? 'ผู้ครอง' : 'ปฏิบัติจริง', fmt(a.filled || 0)], [null, 'ว่าง (จ.18)', fmt(j.vacant || 0)], [null, 'เกษียณ 5 ปี', fmt(a.retire5 || 0)]]); })
+        .on('mousemove', (ev) => { const a = A.get(k) || {}, j = J.get(k) || {}; showTip(ev, box, (scope ? 'อ.' : '') + k + ' · ' + mapLine, [[col(k, v), MET, ff(v) + unit], [null, isVac ? 'ผู้ครอง' : 'ปฏิบัติจริง', fmt(a.filled || 0)], [null, 'ว่าง (จ.18)', fmt(j.vacant || 0)], [null, 'เกษียณ 5 ปี', fmt(a.retire5 || 0)]]); })
         .on('mouseleave', hide); });
     const OFF = scope ? {} : { 'เชียงใหม่': [0, 10], 'แม่ฮ่องสอน': [-4, 0], 'ลำพูน': [0, 4], 'พะเยา': [2, 2] };
     const fs1 = scope ? (feats.length > 16 ? 9.5 : 10.5) : 12, fs2 = scope ? (feats.length > 16 ? 10.5 : 12) : 13.5;
     feats.forEach(({ f, k }) => { const v = val(k); let [cx, cy] = path.centroid(f); const o = OFF[k] || [0, 0]; cx += o[0]; cy += o[1];
       const ar = path.area(f); if (scope && ar < 260) return;
-      const dark = v !== null && v > lo + (mx - lo) * 0.62, fill = dark ? '#fff' : '#2B1D14', st = dark ? 'rgba(60,25,10,.35)' : 'rgba(255,255,255,.7)';
+      const bg = d3.color(col(k, v)), dark = !!bg && d3.lab(bg).l < 62, fill = dark ? '#fff' : '#2B1D14', st = dark ? 'rgba(60,25,10,.35)' : 'rgba(255,255,255,.7)';
       if (!scope || ar > 1500) svg.append('text').attr('x', cx).attr('y', cy - fs1 * 0.55).attr('text-anchor', 'middle').attr('font-size', fs1).attr('font-weight', 700).attr('fill', fill).style('stroke', st).text(k.replace(/^เมือง.+/, 'เมือง'));
       svg.append('text').attr('x', cx).attr('y', !scope || ar > 1500 ? cy + fs2 * 0.8 : cy + fs2 * 0.35).attr('text-anchor', 'middle').attr('font-size', fs2).attr('font-weight', 800).attr('fill', fill).style('stroke', st).text(ff(v)); });
-    const lg = el('div', 'mp-lg'); const gi = el('i'); gi.style.background = `linear-gradient(90deg, ${hue.join(',')})`; lg.append(el('span', null, isRate ? pct(lo) : '0'), gi, el('span', null, ff(mx) + unit));
+    const lg = el('div', 'mp-lg');
+    if (scope) { const gi = el('i'); gi.style.background = `linear-gradient(90deg, ${hue.join(',')})`; lg.append(el('span', null, isRate ? pct(lo) : '0'), gi, el('span', null, ff(mx) + unit)); }
+    else lg.append(el('span', null, 'สีแยกตามจังหวัด · ตัวเลข = ' + MET));
     if (scope) lg.append(el('span', 'mp-note', '· อำเภอระบุจากชื่อหน่วยงาน (ตัวอย่าง)' + (unknown ? ' · ยังระบุไม่ได้ ' + unknown + ' หน่วยงาน' : '')));
     box.append(lg);
     // summary
@@ -1200,10 +1203,10 @@ dash.calc('line_delta', {
     const rh = scope ? 24 : 28;
     if (isRate) { rk.replaceChildren(); const [s2, W2] = svgIn(rk, items.length * rh + 4); const lw = scope ? 104 : 74, x = d3.scaleLinear([0, mx || 1], [0, W2 - lw - 60]);
       items.forEach((d, i) => { const y = 2 + i * rh; s2.append('text').attr('x', lw - 8).attr('y', y + rh / 2).attr('dy', '0.35em').attr('text-anchor', 'end').attr('font-size', scope ? 11 : 12).attr('font-weight', onSel === d.key ? 700 : 500).attr('fill', 'var(--color-fg)').text(d.key);
-        s2.append('rect').attr('x', lw).attr('y', y + 5).attr('height', rh - 10).attr('width', Math.max(3, x(d.n))).attr('rx', 5).attr('fill', col(d.n)).attr('opacity', !onSel || onSel === d.key ? 1 : 0.45);
+        s2.append('rect').attr('x', lw).attr('y', y + 5).attr('height', rh - 10).attr('width', Math.max(3, x(d.n))).attr('rx', 5).attr('fill', scope ? base : PROV_C[d.key]).attr('opacity', !onSel || onSel === d.key ? 1 : 0.45);
         s2.append('text').attr('x', lw + Math.max(3, x(d.n)) + 6).attr('y', y + rh / 2).attr('dy', '0.35em').attr('font-size', 11.5).attr('fill', 'var(--color-fg-muted)').text(pct(d.n));
         s2.append('rect').attr('x', 0).attr('y', y).attr('width', W2).attr('height', rh).attr('fill', 'transparent').style('cursor', 'pointer').on('click', () => pickK(d.key)); }); }
-    else shareBars(rk, items, { rh, color: hue[2], sel: onSel, unit, onPick: pickK });
+    else shareBars(rk, items.map((d) => ({ ...d, c: scope ? base : PROV_C[d.key] })), { rh, sel: onSel, unit, onPick: pickK });
     // units table
     const tb = document.querySelector('#mu-tb tbody'); tb.replaceChildren();
     const ua = LU(S.src), uj = LU('j18'); const keys = new Set([...ua.keys(), ...uj.keys()]);
