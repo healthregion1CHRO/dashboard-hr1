@@ -8,7 +8,16 @@ window.dash = (() => {
     const r = await fetch('data/' + f); if (!r.ok) throw new Error(f + ' ' + r.status);
     const txt = await r.text(); return f.endsWith('.json') ? JSON.parse(txt) : d3.csvParse(txt);
   };
-  const run = (ids) => { for (const id of ids) { const c = calcs[id]; try { ds[id] = c.fn(...c.inputs.map((i) => ds[i])); } catch (e) { console.error('calc ' + id + ' failed: ' + e.message); } } };
+  // คำนวณตารางเมื่อมีส่วนใดขอใช้ครั้งแรก (แท็บที่ยังไม่เปิดจึงไม่เสียเวลา) · run(ids) ล้างผลเดิมให้คำนวณใหม่เมื่อถูกขอ
+  let calcReady = false; const failed = new Set();
+  const calc = (id) => {
+    if (calcReady && calcs[id] && !(id in ds) && !failed.has(id)) {
+      const c = calcs[id];
+      try { ds[id] = c.fn(...c.inputs.map((i) => (calcs[i] ? calc(i) : ds[i]))); } catch (e) { failed.add(id); console.error('calc ' + id + ' failed: ' + e.message); }
+    }
+    return ds[id];
+  };
+  const run = (ids) => { for (const id of ids) { delete ds[id]; failed.delete(id); } };
   const busy = (msg) => {
     let n = document.getElementById('hx-busy');
     if (!msg) { n?.remove(); return; }
@@ -34,7 +43,7 @@ window.dash = (() => {
   const api = {
     calc(id, o) { calcs[id] = o; },
     loader() {},
-    data(id) { if (ds[id]) return { status: 'ok', data: ds[id], rows: ds[id], columns: ds[id].columns || [] }; return { status: ready ? 'missing' : 'loading', data: [] }; },
+    data(id) { calc(id); if (ds[id]) return { status: 'ok', data: ds[id], rows: ds[id], columns: ds[id].columns || [] }; return { status: ready ? 'missing' : 'loading', data: [] }; },
     onData(fn) { cbs.push(fn); try { fn(); } catch (e) { console.error('onData init error: ' + e.message + '\n' + e.stack); } },
     params() { return { ...params }; },
     setParams(o) {
@@ -58,7 +67,7 @@ window.dash = (() => {
         await Promise.all(Object.entries(files).map(async ([id, f]) => { ds[id] = await get(f); }));
         if (lazy.length) await useRound(params.asof, true);
       } catch (e) { const n = document.getElementById('hx-loading'); if (n) n.textContent = 'โหลดข้อมูลไม่สำเร็จ กรุณารีเฟรชหน้าอีกครั้ง'; throw e; }
-      run(Object.keys(calcs));
+      run(Object.keys(calcs)); calcReady = true;
       document.getElementById('hx-loading')?.remove();
       ready = true; fire(); window.__ready = true;
     },
