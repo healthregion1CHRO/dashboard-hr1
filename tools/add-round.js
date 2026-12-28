@@ -3,14 +3,15 @@
 //
 //   node tools/add-round.js 2027-01-01              เพิ่มรอบ 1 ม.ค. 2570
 //   node tools/add-round.js 2026-10-01 --check      ตรวจว่าสคริปต์ให้ผลตรงกับรอบที่มีอยู่แล้ว (ไม่เขียนไฟล์)
+//   node tools/add-round.js 2026-11-01 --replace    สร้างรอบที่มีอยู่แล้วใหม่ทับของเดิม (เช่น ไฟล์ต้นทางถูกแก้)
 //   node tools/add-round.js 2027-01-01 --src "D:/xlsx"   ใช้โฟลเดอร์ไฟล์ xlsx อื่น
 //   node tools/add-round.js 2027-01-01 --uploaded 2027-01-15   กำหนดวันที่อัปโหลด (ค่าเริ่มต้น = วันนี้)
 //
 // ผลลัพธ์ (เมื่อไม่ใช้ --check):
-//   - ต่อท้ายแถวรอบใหม่ใน data/facts.csv, lines.csv, retire.csv, units.csv, docs.csv
+//   - เพิ่มแถวรอบใหม่ (เรียงตามวันที่ เพิ่มรอบย้อนหลังได้) ใน data/facts.csv, lines.csv, retire.csv, units.csv, docs.csv
 //   - สร้าง data/facts_u_YYYYMMDD.csv, lines_u_YYYYMMDD.csv, retire_u_YYYYMMDD.csv
 //   - เพิ่มรอบใน data/snapshots.json, data/doc_rounds.json
-//   - เพิ่มรอบใน ROUNDS และรายการโหลดไฟล์ (__load) ใน index.html
+//   - สร้าง data/trend_u.csv ใหม่ (หน้าเว็บอ่านรายการรอบจาก snapshots.json เอง ไม่ต้องแก้ index.html)
 //   - แก้รายการรอบใน README.md
 //   - ตรวจการถ่ายโอน รพ.สต. เทียบกับรอบก่อน แล้วบันทึก data/transfer_units.csv (ต้องมีไฟล์ xlsx ของรอบก่อนในโฟลเดอร์เดียวกัน)
 // ไม่มีข้อมูลรายบุคคลออกไปในไฟล์ผลลัพธ์ — เป็นยอดรวมระดับจังหวัด/หน่วยงานเท่านั้น
@@ -19,12 +20,13 @@ const fs = require('fs');
 const path = require('path');
 const { DEFAULT_SRC, ROOT, DATA, readRound, cell } = require('./lib');
 const transfers = require('./transfers');
+const trend = require('./trend');
 
 // ---------- args ----------
 const argv = process.argv.slice(2);
 const asof = argv.find((a) => /^\d{4}-\d{2}-\d{2}$/.test(a));
 const opt = (name) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
-const CHECK = argv.includes('--check');
+const CHECK = argv.includes('--check'), REPLACE = argv.includes('--replace');
 if (!asof) { console.error('usage: node tools/add-round.js YYYY-MM-DD [--check] [--src DIR] [--uploaded YYYY-MM-DD]'); process.exit(1); }
 const SRC_DIR = opt('--src') || DEFAULT_SRC;
 const today = new Date(); const pad = (n) => String(n).padStart(2, '0');
@@ -42,9 +44,10 @@ const ptypeOf = (v) => String(v).replace(/^\d+\./, '');
 const T = (v) => String(v ?? '').trim();
 const S = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
 const fyOf = (d) => d.getUTCFullYear() + 543 + (d.getUTCMonth() >= 9 ? 1 : 0); // ปีงบประมาณ พ.ศ. (เริ่ม ต.ค.)
-const asofFY = fyOf(asofD);
+const retFY = Math.max(fyOf(asofD), 2570); // ปีงบแรกที่นับเกษียณ: รอบในปีงบ 2569 ใช้ 2570 เพื่อให้ทุกรอบเทียบกันได้ (หน้าเว็บแสดง 2570–2574)
 const UTYPE_FIX = { 5595: 'รพศ.' }; // รพ.ลำพูน จัดเป็น รพศ.
 const SPEC_FIX = {
+  'อนุสาขากุมารเวชศาสตร์โรคเลือด': 'สาขากุมารเวชศาสตร์โรคเลือด',
   'สาขาจิตเวชศาสตร์ เด็กและวัยรุ่น': 'สาขาจิตเวชศาสตร์เด็กและวัยรุ่น',
   'สาขาออร์โธปิดิกส์': 'สาขาศัลยศาสตร์ออร์โธปิดิกส์',
   'สาขาศัลยศาสตร์(4 ปี)': 'สาขาศัลยศาสตร์',
@@ -95,6 +98,7 @@ const SRC = {
 // กลุ่มสาขาแพทย์: ใช้คู่ สาขา -> กลุ่ม จาก docs.csv เดิม
 const GROUP = new Map();
 for (const l of fs.readFileSync(path.join(DATA, 'docs.csv'), 'utf8').trim().split(/\r?\n/).slice(1)) { const c = l.split(','); GROUP.set(c[7], c[6]); }
+GROUP.set('อนุสาขาภาพวินิจฉัยระบบประสาท', 'รังสีวิทยา');
 const unknownSpec = new Set();
 const groupOf = (sp) => { if (GROUP.has(sp)) return GROUP.get(sp); unknownSpec.add(sp); return 'สาขาอื่น ๆ'; };
 
@@ -122,8 +126,8 @@ for (const src of ['act', 'j18']) {
       l[0]++; if (x.study) l[2]++; if (x.cross) l[3]++;
       if (x.retire) {
         const fy = fyOf(x.retire);
-        if (fy >= asofFY && fy < asofFY + 5) l[4]++;
-        if (fy >= asofFY && fy < asofFY + 10) add(RT, [g, x.ptype, fy.toFixed(1)].join('\t'));
+        if (fy >= retFY && fy < retFY + 5) l[4]++;
+        if (fy >= retFY && fy < retFY + 10) add(RT, [g, x.ptype, fy.toFixed(1)].join('\t'));
       }
     }
     const sfx = geo === 'province' ? '' : '_u';
@@ -184,51 +188,42 @@ if (CHECK) {
 }
 
 // กันเขียนซ้ำ
-for (const k of Object.keys(rendered)) {
+if (!REPLACE) for (const k of Object.keys(rendered)) {
   const f = fileOf(k);
   if (k.endsWith('_u') ? fs.existsSync(f) : fs.readFileSync(f, 'utf8').includes('\n' + asof + ',')) {
-    throw new Error(`รอบ ${asof} มีอยู่แล้วใน ${path.basename(f)} — ใช้ --check เพื่อเทียบ หรือลบรอบเดิมก่อน`);
+    throw new Error(`รอบ ${asof} มีอยู่แล้วใน ${path.basename(f)} — ใช้ --check เพื่อเทียบ หรือ --replace เพื่อเขียนทับ`);
   }
 }
 for (const [k, lines] of Object.entries(rendered)) {
   const f = fileOf(k);
   if (k.endsWith('_u')) fs.writeFileSync(f, HDR[k] + '\n' + lines.join('\n') + '\n');
   else {
-    let cur = fs.readFileSync(f, 'utf8');
-    if (cur.split('\n')[0] !== HDR[k]) throw new Error('หัวตารางไม่ตรง: ' + f);
-    if (!cur.endsWith('\n')) cur += '\n';
-    fs.writeFileSync(f, cur + lines.join('\n') + '\n');
+    const cur = fs.readFileSync(f, 'utf8');
+    if (cur.split(/\r?\n/)[0] !== HDR[k]) throw new Error('หัวตารางไม่ตรง: ' + f);
+    const all = cur.trim().split(/\r?\n/).slice(1).filter((l) => !l.startsWith(asof + ',')).concat(lines);
+    all.sort((a, b) => (a.slice(0, 10) < b.slice(0, 10) ? -1 : a.slice(0, 10) > b.slice(0, 10) ? 1 : 0)); // เรียงตามรอบ (คงลำดับเดิมในรอบ)
+    fs.writeFileSync(f, HDR[k] + '\n' + all.join('\n') + '\n');
   }
   console.log('เขียน', path.basename(f), lines.length, 'แถว');
 }
 const pyJson = (v) => JSON.stringify(v).replace(/":/g, '": ').replace(/,"/g, ', "').replace(/\},\{/g, '}, {') + '\n';
 const sj = JSON.parse(fs.readFileSync(path.join(DATA, 'snapshots.json'), 'utf8'));
 const prevAsof = sj.map((x) => x.asof).filter((a) => a < asof).sort().pop();
-sj.push({ asof, uploaded: UPLOADED });
+const byAsof = (a, b) => (a.asof < b.asof ? -1 : 1);
+if (!sj.some((x) => x.asof === asof)) sj.push({ asof, uploaded: UPLOADED });
+sj.sort(byAsof);
 fs.writeFileSync(path.join(DATA, 'snapshots.json'), pyJson(sj));
 const dr = JSON.parse(fs.readFileSync(path.join(DATA, 'doc_rounds.json'), 'utf8'));
-dr.push({ asof, uploaded: UPLOADED, source: 'ไฟล์ จ.18 และไฟล์ตามปฏิบัติ', note: 'นายแพทย์ที่ครองตำแหน่ง รวมผู้ลาศึกษา' });
+if (!dr.some((x) => x.asof === asof)) dr.push({ asof, uploaded: UPLOADED, source: 'ไฟล์ จ.18 และไฟล์ตามปฏิบัติ', note: 'นายแพทย์ที่ครองตำแหน่ง รวมผู้ลาศึกษา' });
+dr.sort(byAsof);
 fs.writeFileSync(path.join(DATA, 'doc_rounds.json'), pyJson(dr));
 console.log('เพิ่มรอบใน snapshots.json, doc_rounds.json (uploaded', UPLOADED + ')');
 
-const ip = path.join(ROOT, 'index.html');
-let h = fs.readFileSync(ip, 'utf8');
-const m = h.match(/ROUNDS = \[([^\]]*)\];/);
-if (!m) throw new Error('ไม่พบ ROUNDS ใน index.html');
-const rounds = m[1].split(',').map((s) => s.trim().replace(/'/g, '')).filter(Boolean);
-const last = rounds[rounds.length - 1];
-rounds.push(YMD);
-h = h.replace(m[0], `ROUNDS = [${rounds.map((r) => `'${r}'`).join(', ')}];`);
-for (const k of ['facts_u', 'lines_u', 'retire_u']) {
-  const a = `"${k}_${last}": "${k}_${last}.csv"`;
-  if (!h.includes(a)) throw new Error('ไม่พบรายการโหลด ' + a + ' ใน index.html');
-  h = h.split(a).join(`${a}, "${k}_${YMD}": "${k}_${YMD}.csv"`);
-}
-fs.writeFileSync(ip, h);
-console.log('เพิ่มรอบ', YMD, 'ใน index.html');
+const tr = trend.build();
+console.log('เขียน trend_u.csv', tr.rows, 'แถว', tr.rounds, 'รอบ');
 
 // การถ่ายโอน รพ.สต. ให้ อบจ.: เทียบกับรอบก่อน แล้วบันทึก data/transfer_units.csv
-if (prevAsof) {
+if (prevAsof && !argv.includes('--no-transfers')) {
   try {
     const rows = transfers.detect(readRound(SRC_DIR, prevAsof), curRound, asof);
     transfers.save(asof, rows);
