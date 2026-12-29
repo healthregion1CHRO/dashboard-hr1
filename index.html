@@ -373,6 +373,12 @@
 #k-vac,#k-ret,#k-leave,#k-cross{text-shadow:none!important}
 #k-vac{color:#C9252F!important}#k-ret{color:#B84309!important}#k-leave{color:#007A62!important}#k-cross{color:#5638CC!important}
 .hx[data-theme=dark] #k-vac{color:#FF9CA3!important}.hx[data-theme=dark] #k-ret{color:#FFB48A!important}.hx[data-theme=dark] #k-leave{color:#5FE0C4!important}.hx[data-theme=dark] #k-cross{color:#C0B4FF!important}
+.hx-xnote .xn-i,.hx-xnote .xn-v{margin-top:0}
+.xn-g{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px;margin-top:8px}
+.xn-i{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:6px 10px;min-width:0}.xn-i.tot{border-color:var(--mut)}
+.xn-p{font-weight:700;color:var(--ink);white-space:nowrap}.xn-v{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:11.5px;color:var(--mut);white-space:nowrap}
+.xn-v b{font-size:14px;font-variant-numeric:tabular-nums}.xn-v.y b{color:#0B7A1C}.xn-v.n b{color:#B84309}.hx[data-theme=dark] .xn-v.y b{color:#7BE08A}.hx[data-theme=dark] .xn-v.n b{color:#FFB48A}
+@media (max-width:1500px){.xn-g{grid-template-columns:repeat(5,minmax(0,1fr))}}@media (max-width:900px){.xn-g{grid-template-columns:repeat(3,minmax(0,1fr))}}@media (max-width:560px){.xn-g{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <div class="hx" id="hx" data-theme="light">
 <aside class="hx-side">
@@ -1476,26 +1482,17 @@ dash.calc('line_delta', {
   const xConf = (S) => rowsOf('transfer_confirmed').filter((r) => (r.eff_date && r.eff_date < r.asof ? r.eff_date : r.asof) <= S.asof);
   // แห่งที่ถ่ายโอนแล้ว ณ รอบที่เลือก = ทะเบียน (transfer_confirmed) + แห่งที่ตรวจพบว่าไม่เหลือผู้ปฏิบัติงาน · จำนวนทั้งหมดใช้ทะเบียน data/rpst_master.csv
   const xDone = (S) => new Set([...xConf(S), ...xRows(S).filter((r) => r.unit_type === XRS && r.status === 'ทั้งแห่ง' && r.asof >= '2026')].map((r) => String(r.ucode)));
+  // กล่องสรุปบนหัวหน้าเว็บ: จำนวน รพ.สต. ที่ถ่ายโอนแล้ว/ยังไม่ถ่ายโอน แยกจังหวัด (ยอดเดียวกับเมนูการถ่ายโอน)
   function xferNotes(box, S) {
-    const done = xDone(S);
-    const R = xRows(S).filter((r) => S.province === ALL || r.province === S.province);
-    const rounds = [...new Set(R.map((r) => r.asof))].sort().reverse().slice(0, 2); // 2 รอบล่าสุดที่พบ รายการทั้งปีอยู่ในเมนูการถ่ายโอน
-    box.replaceChildren(...rounds.map((a) => {
-      const by = d3.rollups(R.filter((r) => r.asof === a), (v) => ({
-        u: v.filter((r) => r.unit_type === XRS).length, w: v.filter((r) => r.unit_type === XRS && done.has(String(r.ucode))).length,
-        n: d3.sum(v, (r) => r.gov + r.moph + r.other), eff: d3.min(v, (r) => r.eff_date || undefined), sure: v.some((r) => r.basis.includes('ระบุในไฟล์')),
-      }), (r) => r.province).sort((x, y) => y[1].n - x[1].n);
-      const d = el('div'); d.append('📌 ', el('b', null, 'ข้อมูล ณ ' + thDate(a)), ' — ถ่ายโอน รพ.สต. ให้ อบจ.: ');
-      by.forEach(([p, s], i) => {
-        if (i) d.append(' · ');
-        d.append(el('b', null, 'จ.' + p), ' ' + (s.u ? fmt(s.u) + ' แห่ง' + (s.w ? ' (ถ่ายโอนแล้ว ' + fmt(s.w) + ')' : '') + ' ' : '') + fmt(s.n) + ' คน' + (s.eff ? ' มีผล ' + thDate(s.eff) : '') + (s.sure ? '' : ' (คาดว่า)'));
-      });
-      const lk = el('a', null, 'ดูรายชื่อ รพ.สต.'); lk.addEventListener('click', () => showTab('transfer')); d.append(' · ', lk);
-      return d;
-    }));
-    const full = d3.rollups(rowsOf('rpst_master').filter((r) => S.province === ALL || r.province === S.province), (v) => [v.length, v.filter((r) => done.has(String(r.ucode))).length], (r) => r.province).filter(([, [n, w]]) => n === w);
-    if (full.length) { const d = el('div'); d.append('✅ ถ่ายโอน รพ.สต. ให้ อบจ. ครบทุกแห่งแล้ว: '); full.forEach(([p, [n]], k) => { if (k) d.append(' · '); d.append(el('b', null, 'จ.' + p), ' ' + fmt(n) + ' แห่ง'); }); box.prepend(d); }
-    box.hidden = !box.childElementCount;
+    const done = xDone(S), M = rowsOf('rpst_master');
+    const rows = PROVS.filter((p) => S.province === ALL || p === S.province).map((p) => { const U = M.filter((r) => r.province === p), w = U.filter((r) => done.has(String(r.ucode))).length; return { p, w, n: U.length - w }; });
+    box.hidden = !M.length; if (!M.length) { box.replaceChildren(); return; }
+    const hd = el('div', 'xn-h'), lk = el('a', null, 'ดูรายชื่อ รพ.สต.'); lk.addEventListener('click', () => showTab('transfer'));
+    hd.append(el('b', null, 'การถ่ายโอน รพ.สต. ให้ อบจ.'), ' ณ ' + thDate(S.asof) + ' · หน่วย: แห่ง · ', lk);
+    const item = (name, w, n, cls) => { const d = el('div', 'xn-i' + (cls || '')); const v = (lab, x, c) => { const r = el('div', 'xn-v ' + c); r.append(el('span', null, lab), el('b', null, fmt(x))); return r; }; d.append(el('div', 'xn-p', name), v('ถ่ายโอนแล้ว', w, 'y'), v('ยังไม่ถ่ายโอน', n, 'n')); return d; };
+    const g = el('div', 'xn-g'); rows.forEach((r) => g.append(item(r.p, r.w, r.n)));
+    if (rows.length > 1) g.append(item('รวมทั้งเขต', d3.sum(rows, (r) => r.w), d3.sum(rows, (r) => r.n), ' tot'));
+    box.replaceChildren(hd, g);
   }
   function drawXfer(S) {
     if (tab !== 'transfer') return;
