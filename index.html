@@ -379,6 +379,12 @@
 .xn-p{font-weight:700;color:var(--ink);white-space:nowrap}.xn-v{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:11.5px;color:var(--mut);white-space:nowrap}
 .xn-v b{font-size:14px;font-variant-numeric:tabular-nums}.xn-v.y b{color:#0B7A1C}.xn-v.n b{color:#B84309}.hx[data-theme=dark] .xn-v.y b{color:#7BE08A}.hx[data-theme=dark] .xn-v.n b{color:#FFB48A}
 @media (max-width:1500px){.xn-g{grid-template-columns:repeat(5,minmax(0,1fr))}}@media (max-width:900px){.xn-g{grid-template-columns:repeat(3,minmax(0,1fr))}}@media (max-width:560px){.xn-g{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* เส้นขอบกล่อง: --bd = กล่องใหญ่ · --bd2 = กล่องย่อยข้างใน (อ่อนกว่า) · กล่องตัวเลข 4 ใบใช้สีของตัวเอง */
+.hx{--bd:#9DB4D6;--bd2:#C3D2E8}.hx[data-theme=dark]{--bd:#52678F;--bd2:#40527A}
+.hx .hx-card:not(.hero),.hx .hx-banner .hx-filters{border-width:2px;border-color:var(--bd)}
+.hx .hx-xnote{border-width:2px 2px 2px 4px;border-color:var(--bd);border-left-color:#D97706}
+.hx .xn-i,.hx .mp-sum .m,.hx .hx-mini .m{border-width:2px}.hx .xn-i:not(.tot),.hx .mp-sum .m,.hx .hx-mini .m{border-color:var(--bd2)}
+.hx #card-vac,.hx #card-ret5,.hx #card-leave,.hx #card-cross{border-color:color-mix(in srgb,var(--k) 60%,var(--card))!important;border-width:4px 2px 2px!important;border-top-color:var(--k)!important}
 </style>
 <div class="hx" id="hx" data-theme="light">
 <aside class="hx-side">
