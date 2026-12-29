@@ -69,6 +69,11 @@ const desc = (a) => a.length > 1 && a.every((v, i) => !i || a[i - 1] >= v);
       const n = await p.evaluate(async () => { let k = 0; for (const u of [...document.querySelectorAll('#f-unit option')].slice(1, 50).map((x) => x.value)) { dash.setParams({ unit: u }); await new Promise((r) => setTimeout(r, 25)); if (/(เพิ่มขึ้น|ลดลง) 0 /.test(document.getElementById('ins-list').innerText)) k++; } return k; });
       ok(n === 0, 'no "เพิ่มขึ้น 0" wording', n);
     }),
+    run('hidden buttons', async (p) => {
+      const seen = (q) => p.$eval(q, (e) => e.offsetWidth > 0);
+      await tab(p, 'compare'); ok(!(await seen('#cmp-more')), 'compare tab has no blank button before a unit is picked');
+      ok(!(await p.$('#ledit, #lbar, .hx-ed')), 'layout editing is gone');
+    }),
     run('resize', async (p) => {
       await p.setViewportSize({ width: 800, height: 900 }); await p.waitForTimeout(700);
       const r = await p.evaluate(() => [...document.querySelectorAll('.hx-ch svg')].filter((s) => s.clientWidth).map((s) => [s.closest('section').id, s.viewBox.baseVal.width, Math.round(s.getBoundingClientRect().width)]).filter((x) => Math.abs(x[1] - x[2]) > 4));

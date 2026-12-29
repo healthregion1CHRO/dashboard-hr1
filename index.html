@@ -43,11 +43,8 @@
 .hx-seg button{padding:6px 13px;font-size:12.5px}
 .hx-seg button[aria-pressed=true]{background:linear-gradient(90deg,#6D28D9,#A78BFA);color:#fff;font-weight:600}
 .hx-btn{all:unset;cursor:pointer;font-size:12.5px;color:var(--ink2);padding:7px 14px;border-radius:999px;border:1px dashed var(--line);background:transparent}
-.hx-btn:hover{border-color:var(--acc);color:var(--acc)}
+.hx-btn:hover{border-color:var(--acc);color:var(--acc)}.hx-btn[hidden]{display:none}
 .hx-btn.pri{background:var(--acc);color:#fff;border-style:solid;border-color:var(--acc)}
-.hx-lbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:var(--mut);margin:-6px 0 12px}
-.hx-lbar:empty,.hx-lbar[hidden]{display:none}
-.hx-lbar .code{font-family:ui-monospace,monospace;font-size:11px;background:var(--card);border:1px dashed var(--line);border-radius:8px;padding:4px 8px;user-select:all;overflow-wrap:anywhere}
 .hx-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;grid-auto-flow:row dense}
 .w2{grid-column:span 2}.w3{grid-column:span 3}.w4{grid-column:span 4}.w5{grid-column:span 5}.w6{grid-column:span 6}.w7{grid-column:span 7}.w8{grid-column:span 8}.w9{grid-column:span 9}.w12{grid-column:span 12}.r2{grid-row:span 2}
 @media (max-width:1150px){.w2,.w3{grid-column:span 4}.w4,.w5,.w6{grid-column:span 6}.w7,.w8,.w9{grid-column:span 12}}
@@ -120,13 +117,6 @@
 .hx-dround{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mut);margin:0 0 12px}
 .hx-foot{font-size:11px;color:var(--mut);line-height:1.6;margin-top:16px}
 .hx svg text{font-family:var(--font-anthropic-sans)}
-/* layout editing */
-.hx-grid.editing .hx-card{outline:2px dashed #818CF8;outline-offset:3px}.hx-grid.editing .hx-card:hover{transform:none}
-.hx-ed{display:none;position:absolute;top:6px;right:6px;z-index:3;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:2px;box-shadow:var(--sh-hi)}
-.hx-grid.editing .hx-ed{display:flex}
-.hx-ed button{all:unset;cursor:pointer;min-width:24px;height:24px;padding:0 4px;display:flex;align-items:center;justify-content:center;border-radius:6px;font-size:13px;color:var(--ink)}
-.hx-ed button:hover{background:color-mix(in srgb,var(--acc) 15%,transparent)}.hx-ed .grip{cursor:grab}.hx-ed .sz{font-size:11px;color:var(--mut);padding:0 4px;align-self:center}
-.hx-card.dragging{opacity:.4}.hx-card.drop-before{box-shadow:inset 5px 0 0 var(--acc)}.hx-card.drop-after{box-shadow:inset -5px 0 0 var(--acc)}
 .hx [data-dash-source-state=refreshing]{opacity:.5;transition:opacity var(--cds-dur-slow)}
 .hx-card{border:3px solid var(--bc,var(--line))}
 .hx[data-theme=dark] .hx-card{border-color:color-mix(in srgb,var(--bc,var(--line)) 60%,var(--line))}
@@ -426,10 +416,8 @@
     <label class="hx-pill">📅 ข้อมูล ณ <select id="f-asof" aria-label="ข้อมูล ณ วันที่" data-source="units"></select></label>
     <div class="hx-seg" role="group" aria-label="แหล่งข้อมูล" id="seg"><button data-src="act">ตามปฏิบัติจริง</button><button data-src="j18">ตาม จ.18</button></div>
     <button class="hx-btn" id="f-clear">↺ ล้างตัวกรอง</button>
-    <button class="hx-btn" id="ledit" style="margin-left:auto">✎ จัดหน้า</button>
   </div>
   </div>
-  <div class="hx-lbar" id="lbar" hidden><span>ลาก ⠿ หรือกด ← → เพื่อย้าย · กด − + เพื่อปรับความกว้าง</span><span class="code" id="lcode" hidden></span><button class="hx-btn" id="lreset" hidden>คืนค่าเริ่มต้น</button></div>
 
   <div class="hx-grid" id="grid">
     <section class="hx-card kpi hero w4 r2" id="card-hero" data-tabs="overview">
@@ -1769,35 +1757,6 @@ dash.calc('line_delta', {
     const wrapU = el('div'); wrapU.style.maxHeight = '520px'; wrapU.style.overflow = 'auto'; ubox.append(wrapU);
     hbars(wrapU, UR.map((r) => ({ key: r.unit + (S.province === ALL && !S.unit ? ' (' + r.province + ')' : ''), n: r.n })), C(2), ' คน', '');
   }
-
-  // ---- layout editing ----
-  const grid = document.getElementById('grid');
-  const spanOf = (cd) => Number((cd.className.match(/\bw(\d+)\b/) || [0, 12])[1]);
-  const setSpan = (cd, n) => { cd.className = cd.className.replace(/\bw\d+\b/, 'w' + n); cd.querySelector('.hx-ed .sz').textContent = n + '/12'; };
-  const layoutCode = () => [...grid.children].map((cd) => cd.id.replace('card-', '') + ':' + spanOf(cd)).join(',');
-  const initial = layoutCode();
-  const ledit = document.getElementById('ledit'), lbar = document.getElementById('lbar'), lreset = document.getElementById('lreset'), lcode = document.getElementById('lcode');
-  let editing = false, redrawT;
-  const changed = () => { const code = layoutCode(), diff = code !== initial; lreset.hidden = !diff; lcode.hidden = !diff; lcode.textContent = 'รหัสการจัดวาง: ' + code; clearTimeout(redrawT); redrawT = setTimeout(() => { draw(); drawDoc(P()); }, 80); };
-  let dragEl = null; const SIZES = [2, 3, 4, 5, 6, 7, 8, 9, 12];
-  [...grid.children].forEach((card) => {
-    const ed = el('div', 'hx-ed');
-    const mk = (txt, label, fn, cls) => { const b = el('button', cls || null, txt); b.title = label; b.setAttribute('aria-label', label); if (fn) b.addEventListener('click', fn); return b; };
-    const grip = mk('⠿', 'ลากเพื่อย้าย', null, 'grip');
-    const step = (d) => { const i = SIZES.indexOf(spanOf(card)), j = i + d; if (i >= 0 && j >= 0 && j < SIZES.length) { setSpan(card, SIZES[j]); changed(); } };
-    ed.append(mk('←', 'ย้ายไปก่อนหน้า', () => { const p = card.previousElementSibling; if (p) { grid.insertBefore(card, p); changed(); } }), grip,
-      mk('→', 'ย้ายไปถัดไป', () => { const n = card.nextElementSibling; if (n) { grid.insertBefore(n, card); changed(); } }),
-      mk('−', 'แคบลง', () => step(-1)), el('span', 'sz', spanOf(card) + '/12'), mk('+', 'กว้างขึ้น', () => step(1)));
-    card.append(ed);
-    grip.addEventListener('mousedown', () => { card.draggable = true; }); grip.addEventListener('mouseup', () => { card.draggable = false; });
-    card.addEventListener('dragstart', (e) => { dragEl = card; card.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', card.id); } catch (_) {} });
-    card.addEventListener('dragend', () => { card.classList.remove('dragging'); card.draggable = false; dragEl = null; grid.querySelectorAll('.drop-before,.drop-after').forEach((x) => x.classList.remove('drop-before', 'drop-after')); });
-    card.addEventListener('dragover', (e) => { if (!dragEl || dragEl === card) return; e.preventDefault(); const r = card.getBoundingClientRect(), after = e.clientX > r.left + r.width / 2; card.classList.toggle('drop-after', after); card.classList.toggle('drop-before', !after); });
-    card.addEventListener('dragleave', () => card.classList.remove('drop-before', 'drop-after'));
-    card.addEventListener('drop', (e) => { if (!dragEl || dragEl === card) return; e.preventDefault(); const after = card.classList.contains('drop-after'); card.classList.remove('drop-before', 'drop-after'); grid.insertBefore(dragEl, after ? card.nextElementSibling : card); changed(); });
-  });
-  ledit.addEventListener('click', () => { editing = !editing; grid.classList.toggle('editing', editing); lbar.hidden = !editing; ledit.textContent = editing ? '✓ เสร็จ' : '✎ จัดหน้า'; ledit.classList.toggle('pri', editing); changed(); });
-  lreset.addEventListener('click', () => { initial.split(',').forEach((s) => { const [id, n] = s.split(':'); const cd = document.getElementById('card-' + id); grid.append(cd); setSpan(cd, Number(n)); }); changed(); });
 
   // initial tab (from link)
   const start = (location.hash || '').slice(1).split('&')[0].replace('tab-', '');
