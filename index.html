@@ -106,6 +106,7 @@
 .hx tbody tr.sel td{background:color-mix(in srgb,#14B8A6 22%,transparent)!important;font-weight:600}
 .hx tbody tr:hover td{background:color-mix(in srgb,var(--acc) 10%,transparent)}
 .hx .cb{display:inline-flex;gap:6px;align-items:center;justify-content:flex-end;width:100%}
+.hx .ldot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}
 .hx .cb b{display:inline-block;height:.5rem;border-radius:4px;font-weight:400}
 .hx-search{font:inherit;font-size:12.5px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:7px 14px;width:min(100%,18rem);margin-bottom:10px}
 .hx-doc{display:grid;grid-template-columns:minmax(10rem,13rem) minmax(0,1fr);gap:16px;align-items:start}
@@ -829,6 +830,20 @@ dash.calc('line_delta', {
   // สีประจำสาขาแพทย์: ผูกกับชื่อสาขา ไม่เปลี่ยนตามตัวกรอง · มี 8 สี สาขาที่ 9 เป็นต้นไปวนใช้ซ้ำ (ชื่อสาขากำกับทุกแท่ง)
   const SPECS = ['อายุรศาสตร์', 'เวชศาสตร์ครอบครัว', 'ศัลยศาสตร์', 'กุมารเวชศาสตร์', 'ออร์โธปิดิกส์', 'สูติศาสตร์-นรีเวชวิทยา', 'วิสัญญีวิทยา', 'เวชศาสตร์ป้องกัน', 'รังสีวิทยา', 'เวชศาสตร์ฉุกเฉิน', 'จักษุวิทยา', 'จิตเวชศาสตร์', 'โสต ศอ นาสิกวิทยา', 'เวชศาสตร์ฟื้นฟู'];
   const specC = (g) => (SPECS.includes(g) ? C(SPECS.indexOf(g)) : OTHER);
+  // สีประจำสายงาน: ตามกลุ่มวิชาชีพ ไม่เปลี่ยนตามอันดับหรือตัวกรอง · ใช้กลุ่มแรกที่ชื่อตรง (ลำดับมีผล) [ชื่อกลุ่ม, ลำดับสี, คำในชื่อสายงาน]
+  const LGROUPS = [
+    ['ทันตกรรม', 4, /ทันต/],
+    ['เภสัชกรรม', 5, /เภสัช|ห้องยา/],
+    ['เทคนิคการแพทย์ ฟื้นฟู และแผนไทย', 6, /แพทย์แผน|แผนไทย|อายุรเวท|เทคนิคการแพทย์|รังสี|กายภาพ|กิจกรรมบำบัด|อาชีวบำบัด|วิทยาศาสตร์|จิตวิทยา|หัวใจ|ห้องทดลอง|ห้องปฏิบัติการ|จุลทัศนกร|เวชกรรมฟื้นฟู|สื่อความหมาย|กายอุปกรณ์|คนพิการ|ฟิสิกส์|ทัศนมาตร|โภชนา|กำหนดอาหาร|สังคมสงเคราะห์/],
+    ['ผู้ช่วยดูแลผู้ป่วย', 3, /ผู้ช่วยพยาบาล|ช่วยเหลือ|ช่วยการพยาบาล|พยาบาลเทคนิค|พนักงานเปล|ประจำตึก|ห้องผ่าตัด|ห้องเฝือก|กู้ชีพ/],
+    ['พยาบาลวิชาชีพ', 0, /^พยาบาลวิชาชีพ/],
+    ['แพทย์', 7, /^นายแพทย์|เฉพาะด้าน\(แพทย์\)/],
+    ['สาธารณสุข', 2, /สาธารณสุข|อนามัย|สุขภาพชุมชน|สุขศึกษา|ฉุกเฉิน/],
+    ['บริหารและสนับสนุน', 1, /./],
+  ];
+  const lineG = (ln) => LGROUPS.find((g) => g[2].test(ln)) || LGROUPS[LGROUPS.length - 1];
+  const lineC = (ln) => C(lineG(ln)[1]);
+  const lineLeg = (box, lines) => { const on = new Set(lines.map(lineG)); if (!on.size) return; const lg = el('div', 'hx-leg'); [...on].forEach((g) => { const x = el('span'); x.append(sw(C(g[1])), g[0]); lg.append(x); }); box.append(lg); };
   const inkOn = (c) => (d3.lab(c).l > 66 ? '#14213D' : '#fff'); // สีตัวเลขที่วางบนแถบสี
   const root = document.getElementById('hx');
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -874,7 +889,7 @@ dash.calc('line_delta', {
   let tab = 'overview';
   const tabs = [...document.querySelectorAll('#tabs button')];
   const showTab = (name) => {
-    tab = name; tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name))); document.getElementById('grid').className = document.getElementById('grid').className.replace(/\btab-\w+/g, '').trim() + ' tab-' + name;
+    sortForTab(name); tab = name; tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name))); document.getElementById('grid').className = document.getElementById('grid').className.replace(/\btab-\w+/g, '').trim() + ' tab-' + name;
     document.querySelectorAll('#grid > .hx-card').forEach((c) => { c.hidden = !(c.dataset.tabs || '').split(' ').includes(name); });
     try { dash.setLink('tab-' + name); } catch (_) {}
     if (name === 'compare') cmpSeeded = false;
@@ -898,7 +913,9 @@ dash.calc('line_delta', {
   fUnit.addEventListener('change', () => { const v = fUnit.value; const u = rowsOf('units').find((r) => String(r.ucode) === v); dash.setParams(v ? { unit: v, province: u ? u.province : ALL } : { unit: '' }); });
   document.querySelectorAll('#seg button').forEach((b) => b.addEventListener('click', () => dash.setParams({ src: b.dataset.src })));
   document.getElementById('f-clear').addEventListener('click', () => dash.setParams({ province: ALL, utype: ALL, unit: '', ptype: ALL }));
+  const unitName = new Map(); // ชื่อหน่วยงานที่เคยโหลด ใช้เมื่อรอบที่เลือกไม่มีหน่วยงานนั้นแล้ว (เช่น รพ.สต. ที่ถ่ายโอน)
   function drawFilters(S) {
+    rowsOf('units').forEach((r) => unitName.set(String(r.ucode), r.unit));
     fProv.value = S.province; fUt.value = S.utype; fPt.value = S.ptype;
     const years = [...new Set(rawOf('snapshots').map((r) => r.asof.slice(0, 4)))].sort().reverse();
     fYr.replaceChildren(...years.map((y) => new Option(BE(y), y))); fYr.value = S.asof.slice(0, 4);
@@ -907,7 +924,7 @@ dash.calc('line_delta', {
     const us = rowsOf('units').filter((r) => r.asof === S.asof && r.src === S.src && (S.province === ALL || r.province === S.province) && (S.utype === ALL || r.unit_type === S.utype))
       .sort((a, b) => a.unit.localeCompare(b.unit, 'th'));
     fUnit.replaceChildren(new Option('ทุกหน่วยงาน (' + fmt(us.length) + ')', ''), ...us.map((r) => new Option(r.unit, String(r.ucode))));
-    if (S.unit && !us.some((r) => String(r.ucode) === S.unit)) { const u = rowsOf('units').find((r) => String(r.ucode) === S.unit); if (u) fUnit.append(new Option(u.unit, S.unit)); }
+    if (S.unit && !us.some((r) => String(r.ucode) === S.unit)) fUnit.append(new Option(unitName.get(S.unit) || S.unit, S.unit));
     fUnit.value = S.unit;
     document.querySelectorAll('#seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.src === S.src)));
     document.querySelectorAll('.hx-theme button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.theme === S.theme)));
@@ -1097,12 +1114,13 @@ dash.calc('line_delta', {
     top.forEach((r, i) => {
       const y = 2 + i * rh;
       let lab = short(r.line); while (lab.length > 2 && textW(svg, lab, 11) > lw - 10) lab = lab.slice(0, -2) + '…';
-      svg.append('text').attr('x', lw - 8).attr('y', y + rh / 2).attr('dy', '0.35em').attr('text-anchor', 'end').attr('font-size', 11).attr('fill', 'var(--color-fg)').text(lab);
-      svg.append('rect').attr('x', lw).attr('y', y + 5).attr('width', Math.max(2, x(r.filled))).attr('height', rh - 10).attr('rx', 4).attr('fill', MC.filled).attr('opacity', selLine && selLine !== r.line ? 0.4 : 1);
+      svg.append('text').attr('x', lw - 8).attr('y', y + rh / 2).attr('dy', '0.35em').attr('text-anchor', 'end').attr('font-size', 11).attr('font-weight', selLine === r.line ? 700 : 400).attr('fill', 'var(--color-fg)').text(lab);
+      svg.append('rect').attr('x', lw).attr('y', y + 5).attr('width', Math.max(2, x(r.filled))).attr('height', rh - 10).attr('rx', 5).attr('fill', lineC(r.line));
       svg.append('text').attr('x', lw + x(r.filled) + 5).attr('y', y + rh / 2).attr('dy', '0.35em').attr('font-size', 11).attr('fill', 'var(--color-fg-muted)').text(fmt(r.filled));
       svg.append('rect').attr('x', 0).attr('y', y).attr('width', Wd).attr('height', rh).attr('fill', 'transparent').style('cursor', onPick ? 'pointer' : null).on('click', () => onPick && onPick(r.line))
-        .on('mousemove', (ev) => showTip(ev, box, r.line, [[MC.filled, 'ผู้ครอง', fmt(r.filled)], ...(r.vacant ? [[null, 'ว่าง', fmt(r.vacant)]] : []), [null, 'ลาศึกษา', fmt(r.leave)], [null, 'ไม่ตรง จ.18', fmt(r.cross)]])).on('mouseleave', hide);
+        .on('mousemove', (ev) => showTip(ev, box, r.line, [[lineC(r.line), 'ผู้ครอง', fmt(r.filled)], ...(r.vacant ? [[null, 'ว่าง', fmt(r.vacant)]] : []), [null, 'ลาศึกษา', fmt(r.leave)], [null, 'ไม่ตรง จ.18', fmt(r.cross)]])).on('mouseleave', hide);
     });
+    lineLeg(box, top.map((r) => r.line));
   }
 
   function stack100(box, items) {
@@ -1144,10 +1162,13 @@ dash.calc('line_delta', {
     const tot = new Map(); RA.forEach((r) => { if (r.province !== ALL) tot.set(r.line, (tot.get(r.line) || 0) + Number(r.filled)); });
     RJ.forEach((r) => { if (r.province !== ALL && !tot.has(r.line)) tot.set(r.line, 0); });
     const lines = [...tot.keys()].sort((a, b) => tot.get(b) - tot.get(a));
-    if (!lines.length) { box.replaceChildren(el('div', 'hx-empty', 'ไม่มีข้อมูลในตัวกรองนี้')); return; }
+    if (!lines.length) { // ล้างตัวเลขของมุมมองก่อนหน้าด้วย
+      box.replaceChildren(el('div', 'hx-empty', 'ไม่มีข้อมูลในตัวกรองนี้')); ['mp-line', 'mp-sum', 'mp-rank'].forEach((id) => document.getElementById(id).replaceChildren()); delete document.getElementById('mp-line').dataset.k;
+      document.querySelector('#mu-tb tbody').replaceChildren(); ['mp-rank-h', 'mp-n', 'mu-n'].forEach((id) => { document.getElementById(id).textContent = ''; }); document.getElementById('mp-h').textContent = 'แผนที่สายงานรายจังหวัด'; document.getElementById('mu-h').textContent = 'หน่วยงานในจังหวัด'; return; }
+    const noJ = (rowsOf('snapshots').find((r) => r.asof === S.asof) || {}).no_j18, jt = (v) => (noJ ? '—' : fmt(v)); // รอบที่ไม่มี จ.18: แสดง — ไม่ใช่ 0
     if (!mapLine || !tot.has(mapLine)) mapLine = lines.includes('พยาบาลวิชาชีพ') ? 'พยาบาลวิชาชีพ' : lines[0];
     const sel = document.getElementById('mp-line');
-    if (sel.dataset.k !== lines.join('|')) { sel.replaceChildren(...lines.map((l) => { const o = el('option', null, l + ' (' + fmt(tot.get(l)) + ')'); o.value = l; return o; })); sel.dataset.k = lines.join('|'); }
+    const lk = lines.map((l) => l + tot.get(l)).join('|'); if (sel.dataset.k !== lk) { sel.replaceChildren(...lines.map((l) => { const o = el('option', null, l + ' (' + fmt(tot.get(l)) + ')'); o.value = l; return o; })); sel.dataset.k = lk; }
     sel.value = mapLine;
     document.querySelectorAll('#mp-met button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === mapMet)));
     // unit-level rows for this line (used for districts and the table)
@@ -1169,6 +1190,7 @@ dash.calc('line_delta', {
     }
     const val = (p) => { const a = A.get(p) || {}, j = J.get(p) || {};
       if (mapMet === 'filled') return Number(a.filled || 0);
+      if (noJ && (mapMet === 'vacant' || mapMet === 'rate')) return null;
       if (mapMet === 'vacant') return Number(j.vacant || 0);
       if (mapMet === 'retire5') return Number(a.retire5 || 0);
       const pos = Number(j.filled || 0) + Number(j.vacant || 0); return pos ? Number(j.vacant || 0) / pos : null; };
@@ -1194,7 +1216,7 @@ dash.calc('line_delta', {
       g.append('path').attr('class', 'pv' + (onSel === k ? ' on' : '')).attr('d', path(f)).attr('fill', col(k, v)).attr('data-dim', '1').attr('data-k', k)
         .attr('opacity', !onSel || onSel === k ? 1 : 0.55)
         .on('click', () => { if (scope) { mapAmp = mapAmp === k ? null : k; draw(); } else dash.setParams({ province: k, unit: '' }); })
-        .on('mousemove', (ev) => { const a = A.get(k) || {}, j = J.get(k) || {}; showTip(ev, box, (scope ? 'อ.' : '') + k + ' · ' + mapLine, [[col(k, v), MET, ff(v) + unit], [null, isVac ? 'ผู้ครอง' : 'ปฏิบัติจริง', fmt(a.filled || 0)], [null, 'ว่าง (จ.18)', fmt(j.vacant || 0)], [null, 'เกษียณ 5 ปี', fmt(a.retire5 || 0)]]); })
+        .on('mousemove', (ev) => { const a = A.get(k) || {}, j = J.get(k) || {}; showTip(ev, box, (scope ? 'อ.' : '') + k + ' · ' + mapLine, [[col(k, v), MET, ff(v) + unit], [null, isVac ? 'ผู้ครอง' : 'ปฏิบัติจริง', fmt(a.filled || 0)], [null, 'ว่าง (จ.18)', jt(j.vacant || 0)], [null, 'เกษียณ 5 ปี', fmt(a.retire5 || 0)]]); })
         .on('mouseleave', hide); });
     const OFF = scope ? {} : { 'เชียงใหม่': [0, 10], 'แม่ฮ่องสอน': [-4, 0], 'ลำพูน': [0, 4], 'พะเยา': [2, 2] };
     const fs1 = scope ? (feats.length > 16 ? 9.5 : 10.5) : 12, fs2 = scope ? (feats.length > 16 ? 10.5 : 12) : 13.5;
@@ -1204,7 +1226,7 @@ dash.calc('line_delta', {
       if (!scope || ar > 1500) svg.append('text').attr('x', cx).attr('y', cy - fs1 * 0.55).attr('text-anchor', 'middle').attr('font-size', fs1).attr('font-weight', 700).attr('fill', fill).style('stroke', st).text(k.replace(/^เมือง.+/, 'เมือง'));
       svg.append('text').attr('x', cx).attr('y', !scope || ar > 1500 ? cy + fs2 * 0.8 : cy + fs2 * 0.35).attr('text-anchor', 'middle').attr('font-size', fs2).attr('font-weight', 800).attr('fill', fill).style('stroke', st).text(ff(v)); });
     const lg = el('div', 'mp-lg');
-    if (scope) { const gi = el('i'); gi.style.background = `linear-gradient(90deg, ${hue.join(',')})`; lg.append(el('span', null, isRate ? pct(lo) : '0'), gi, el('span', null, ff(mx) + unit)); }
+    if (scope) { const gi = el('i'); gi.style.background = `linear-gradient(90deg, ${hue.join(',')})`; lg.append(el('span', null, isRate ? pct(lo) : '0'), gi, el('span', null, vals.length ? ff(mx) + unit : '—')); }
     else lg.append(el('span', null, 'สีแยกตามจังหวัด · ตัวเลข = ' + MET));
     if (scope) lg.append(el('span', 'mp-note', '· อำเภอระบุจากชื่อหน่วยงาน (ตัวอย่าง)' + (unknown ? ' · ยังระบุไม่ได้ ' + unknown + ' หน่วยงาน' : '')));
     box.append(lg);
@@ -1218,14 +1240,15 @@ dash.calc('line_delta', {
     else if (scope) { const b = el('button', null, '× ดูทั้งเขต'); b.addEventListener('click', () => dash.setParams({ province: ALL, unit: '' })); sc.append(b); }
     sm.append(sc);
     const m = (t2, v, u) => { const d = el('div', 'm'); const vv = el('div', 'v', v); if (u) vv.append(el('small', null, u)); d.append(el('div', 't', t2), vv); sm.append(d); };
-    m(isVac ? 'ผู้ครองตำแหน่ง' : 'ปฏิบัติงานจริง', fmt(sumOf(A, 'filled')), 'คน'); m('ตำแหน่งว่าง (จ.18)', fmt(jv), 'อัตรา'); m('อัตราว่าง', jf + jv ? pct(jv / (jf + jv)) : '—');
+    m(isVac ? 'ผู้ครองตำแหน่ง' : 'ปฏิบัติงานจริง', fmt(sumOf(A, 'filled')), 'คน'); m('ตำแหน่งว่าง (จ.18)', jt(jv), noJ ? '' : 'อัตรา'); m('อัตราว่าง', jf + jv ? pct(jv / (jf + jv)) : '—');
     m('ลาศึกษา', fmt(sumOf(A, 'leave')), 'คน'); m('ไม่ตรง จ.18', fmt(sumOf(A, 'cross')), 'คน'); m('เกษียณใน 5 ปีงบ', fmt(sumOf(A, 'retire5')), 'คน');
     // ranking
     document.getElementById('mp-rank-h').textContent = (scope ? 'เทียบ ' + names.length + ' อำเภอ · ' : 'เทียบ 8 จังหวัด · ') + MET;
     const items = names.map((p) => ({ key: p, n: val(p) || 0 })).sort((a, b) => b.n - a.n);
     const rk = document.getElementById('mp-rank'); const pickK = (k) => { if (scope) { mapAmp = mapAmp === k ? null : k; draw(); } else dash.setParams({ province: k, unit: '' }); };
     const rh = scope ? 24 : 28;
-    if (isRate) { rk.replaceChildren(); const [s2, W2] = svgIn(rk, items.length * rh + 4); const lw = scope ? 104 : 74, x = d3.scaleLinear([0, mx || 1], [0, W2 - lw - 60]);
+    if (noJ && (isRate || mapMet === 'vacant')) rk.replaceChildren(el('div', 'hx-empty', 'รอบนี้ไม่มีข้อมูลตาม จ.18'));
+    else if (isRate) { rk.replaceChildren(); const [s2, W2] = svgIn(rk, items.length * rh + 4); const lw = scope ? 104 : 74, x = d3.scaleLinear([0, mx || 1], [0, W2 - lw - 60]);
       items.forEach((d, i) => { const y = 2 + i * rh; s2.append('text').attr('x', lw - 8).attr('y', y + rh / 2).attr('dy', '0.35em').attr('text-anchor', 'end').attr('font-size', scope ? 11 : 12).attr('font-weight', onSel === d.key ? 700 : 500).attr('fill', 'var(--color-fg)').text(d.key);
         s2.append('rect').attr('x', lw).attr('y', y + 5).attr('height', rh - 10).attr('width', Math.max(3, x(d.n))).attr('rx', 5).attr('fill', scope ? base : PROV_C[d.key]).attr('opacity', !onSel || onSel === d.key ? 1 : 0.45);
         s2.append('text').attr('x', lw + Math.max(3, x(d.n)) + 6).attr('y', y + rh / 2).attr('dy', '0.35em').attr('font-size', 11.5).attr('fill', 'var(--color-fg-muted)').text(pct(d.n));
@@ -1240,7 +1263,7 @@ dash.calc('line_delta', {
     document.getElementById('mu-n').textContent = fmt(rows.length) + ' หน่วยงาน · ' + (scope ? 'คลิกอำเภอบนแผนที่เพื่อกรอง' : 'คลิกจังหวัดบนแผนที่เพื่อดูรายอำเภอ') + ' · แสดงสูงสุด 60 แห่ง';
     const mf = d3.max(rows, (r) => r.f) || 1, mv = d3.max(rows, (r) => r.v) || 1;
     rows.slice(0, 60).forEach((r) => { const tr = el('tr'); const nm = el('td'); nm.append(el('b', null, r.unit)); nm.append(el('small', null, ' · ' + (r.amp ? 'อ.' + r.amp + ' ' : '') + (scope ? '' : 'จ.' + r.prov)));
-      tr.append(nm, el('td', null, r.ut), cell(r.f, r.f / mf, MC.filled), cell(r.v, r.v / mv, MC.vacant), el('td', 'num', fmt(r.l)), el('td', 'num', fmt(r.c))); tb.append(tr); });
+      tr.append(nm, el('td', null, r.ut), cell(r.f, r.f / mf, MC.filled), noJ ? el('td', null, '—') : cell(r.v, r.v / mv, MC.vacant), el('td', 'num', fmt(r.l)), el('td', 'num', fmt(r.c))); tb.append(tr); });
     if (!rows.length) { const tr = el('tr'); const td = el('td', 'hx-empty', 'ไม่มีหน่วยงานที่มีสายงานนี้'); td.colSpan = 6; tr.append(td); tb.append(tr); }
   }
   function drawHeat(S) {
@@ -1313,16 +1336,18 @@ dash.calc('line_delta', {
     const x = d3.scaleLinear([0, d3.max(items, (d) => d.n)], [0, Math.max(10, Wd - lw - vw)]);
     items.forEach((d, i) => {
       const y = 2 + i * rh;
-      svg.append('text').attr('x', lw - 6).attr('y', y + rh / 2).attr('dy', '0.35em').attr('text-anchor', 'end').attr('font-size', 11).attr('fill', 'var(--color-fg)').text(fitT(svg, d.key, 11, lw - 8));
-      svg.append('rect').attr('x', lw).attr('y', y + 7).attr('height', rh - 14).attr('width', x(d.n)).attr('rx', 6).attr('fill', color || C(0)).attr('opacity', d.dim ? 0.4 : 1);
+      svg.append('text').attr('x', lw - 6).attr('y', y + rh / 2).attr('dy', '0.35em').attr('text-anchor', 'end').attr('font-size', 11).attr('font-weight', d.bold ? 700 : 400).attr('fill', 'var(--color-fg)').text(fitT(svg, d.key, 11, lw - 8));
+      svg.append('rect').attr('x', lw).attr('y', y + 7).attr('height', rh - 14).attr('width', x(d.n)).attr('rx', 6).attr('fill', d.c || color || C(0));
       svg.append('text').attr('x', lw + x(d.n) + 5).attr('y', y + rh / 2).attr('dy', '0.35em').attr('font-size', 11).attr('fill', 'var(--color-fg-muted)').text(fmt(d.n));
       svg.append('rect').attr('x', 0).attr('y', y).attr('width', Wd).attr('height', rh).attr('fill', 'transparent').style('cursor', d.onClick ? 'pointer' : null).on('click', () => d.onClick && d.onClick())
-        .on('mousemove', (ev) => showTip(ev, box, (headPre === undefined ? 'อายุงาน ' : headPre) + d.key, [[null, fmt(d.n) + (unit || ' คน'), pct(d.n / tot)]])).on('mouseleave', hide);
+        .on('mousemove', (ev) => showTip(ev, box, (headPre === undefined ? 'อายุงาน ' : headPre) + d.key, [[d.c || null, fmt(d.n) + (unit || ' คน'), pct(d.n / tot)]])).on('mouseleave', hide);
     });
   }
 
 
   const sortS = { k: 'filled', d: -1 };
+  // แท็บเกษียณเริ่มที่เรียงตามเกษียณ แท็บอื่นเริ่มที่ผู้ครอง หลังจากนั้นผู้ใช้เลือกเรียงเองได้
+  function sortForTab(name) { if (name === tab) return; if (name === 'retire') { sortS.k = 'retire5'; sortS.d = -1; } else if (tab === 'retire') { sortS.k = 'filled'; sortS.d = -1; } }
   document.querySelectorAll('#tb th button').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.s; sortS.d = sortS.k === k ? -sortS.d : (k === 'line' ? 1 : -1); sortS.k = k; draw(); }));
   const q = document.getElementById('q'); q.addEventListener('input', () => draw());
   const cell = (v, frac, color) => { const td = el('td'); const w = el('span', 'cb'); const b = el('b'); b.style.width = Math.max(frac > 0 ? 2 : 0, Math.round(frac * 50)) + 'px'; b.style.background = color; w.append(el('span', null, fmt(v)), b); td.append(w); return td; };
@@ -1369,7 +1394,7 @@ dash.calc('line_delta', {
       g.append('text').attr('x', x(last.asof) + 20).attr('y', yEnd.get(i)).attr('dy', '0.35em').attr('font-size', 11).attr('font-weight', sel === s.name ? 700 : 500).attr('fill', 'var(--color-fg)').text(s.name + ' ' + fmtF(last.v));
     });
     dates.forEach((d) => svg.append('rect').attr('x', x(d) - Math.min(32, x.step()) / 2).attr('y', mt).attr('width', Math.min(32, x.step())).attr('height', H - mt - mb).attr('fill', 'transparent')
-      .on('mousemove', (ev) => showTip(ev, box, thDate(d), series.map((s, i) => { const p = s.pts.find((q) => q.asof === d); return [PROV_C[s.name] || C(i), s.name, p ? fmtF(p.v) : '—']; }).sort((a, b) => (a[2] < b[2] ? 1 : -1)))).on('mouseleave', hide));
+      .on('mousemove', (ev) => showTip(ev, box, thDate(d), series.map((s, i) => { const p = s.pts.find((q) => q.asof === d); return [PROV_C[s.name] || C(i), s.name, p ? fmtF(p.v) : '—', p ? p.v : -Infinity]; }).sort((a, b) => b[3] - a[3]))).on('mouseleave', hide));
   }
   function divBars(box, items, unit, onPick) {
     box.replaceChildren();
@@ -1522,10 +1547,11 @@ dash.calc('line_delta', {
     const upEl = document.getElementById('sub-up'), snap = rowsOf('snapshots').find((r) => r.asof === S.asof);
     { const g = document.getElementById('gapnote'); g.hidden = !(snap && snap.no_j18); g.textContent = snap && snap.no_j18 ? '⚠️ ' + snap.no_j18 : ''; document.getElementById('th-ret5').textContent = 'เกษียณ ' + retFY(S.asof) + '–' + String(retFY(S.asof) + 4).slice(2); }
     upEl.setAttribute('data-where', 'asof=' + S.asof); upEl.textContent = snap ? thDate(snap.uploaded) : '—';
-    const scopeTxt = (S.unit ? (U ? U.unit : 'หน่วยงานที่เลือก') : (S.province === ALL ? 'ทั้งเขต' : 'จ.' + S.province) + (S.utype === ALL ? '' : ' · ' + S.utype + ' ทุกแห่ง')) + (S.ptype === ALL ? '' : ' · ' + S.ptype);
+    const scopeTxt = (S.unit ? (U ? U.unit : unitName.get(S.unit) || 'หน่วยงานที่เลือก') : (S.province === ALL ? 'ทั้งเขต' : 'จ.' + S.province) + (S.utype === ALL ? '' : ' · ' + S.utype + ' ทุกแห่ง')) + (S.ptype === ALL ? '' : ' · ' + S.ptype);
 
     // KPIs
     const ks = st(c.kpi), K = rowsOf(c.kpi).find((r) => ok(r) && r.ptype === S.ptype);
+    if (S.unit && ks === 'ok' && !(snap && snap.no_j18) && !rowsOf(c.kpi).some(ok)) { const g = document.getElementById('gapnote'); g.hidden = false; g.textContent = '⚠️ ไม่มีข้อมูลของ ' + (unitName.get(S.unit) || 'หน่วยงานที่เลือก') + ' ' + (isVac ? 'ตาม จ.18' : 'ตามปฏิบัติจริง') + ' ในรอบ ' + thDate(S.asof) + ' · เลือกรอบหรือหน่วยงานอื่น หรือกดล้างตัวกรอง'; }
     const mark = (id, field) => { const n = document.getElementById(id); n.setAttribute('data-source', c.kpi); n.setAttribute('data-field', field); n.setAttribute('data-where', where); n.classList.toggle('dash-skeleton', ks === 'loading'); return n; };
     const prevTxt = K && K.prev_asof ? ' จากรอบ ' + thDate(K.prev_asof) : '';
     document.getElementById('sub-prev').textContent = ' · ' + scopeTxt + (K && K.prev_asof ? ' · เทียบกับรอบ ' + thDate(K.prev_asof) : '');
@@ -1577,14 +1603,15 @@ dash.calc('line_delta', {
     if (K) {
       const li = (...xs) => { const l = el('li'); l.append(...xs); ins.append(l); };
       const b = (txt, cls) => el('b', cls || null, txt);
-      if (isVac) li('ตำแหน่งว่าง ', b(fmt(K.vacant), 'hl'), ' อัตรา (' + pct(K.vac_rate) + ')' + (K.d_vacant !== null ? (K.d_vacant >= 0 ? ' เพิ่มขึ้น ' : ' ลดลง ') + fmt(Math.abs(K.d_vacant)) + ' อัตรา' + prevTxt : ''));
-      else li('ปฏิบัติงานจริง ', b(fmt(K.hc)), ' คน' + (K.d_hc !== null ? (K.d_hc >= 0 ? ' เพิ่มขึ้น ' : ' ลดลง ') + fmt(Math.abs(K.d_hc)) + ' คน' + prevTxt : '') + ' · ข้ามหน่วยเข้ามา ' + fmt(K.cross) + ' คน');
+      const chg = (d, u) => (d === null ? '' : (d ? (d > 0 ? ' เพิ่มขึ้น ' : ' ลดลง ') + fmt(Math.abs(d)) + u : ' ไม่เปลี่ยนแปลง') + prevTxt);
+      if (isVac) li('ตำแหน่งว่าง ', b(fmt(K.vacant), 'hl'), ' อัตรา (' + pct(K.vac_rate) + ')' + chg(K.d_vacant, ' อัตรา'));
+      else li('ปฏิบัติงานจริง ', b(fmt(K.hc)), ' คน' + chg(K.d_hc, ' คน') + ' · ข้ามหน่วยเข้ามา ' + fmt(K.cross) + ' คน');
       const topL = L.slice().sort((a, b2) => (isVac ? b2.vacant - a.vacant : b2.filled - a.filled))[0];
       if (topL) li(isVac ? 'สายงานที่ว่างมากที่สุด: ' : 'สายงานที่มีคนมากที่สุด: ', b(topL.line), ' ' + fmt(isVac ? topL.vacant : topL.filled) + (isVac ? ' อัตรา' : ' คน'));
       if (S.province === ALL && !S.unit && T.length) { const hiT = T.slice().sort((a, b2) => (isVac ? b2.vac_rate - a.vac_rate : b2.hc - a.hc))[0]; li(isVac ? 'จังหวัดที่อัตราว่างสูงสุด: ' : 'จังหวัดที่มีผู้ปฏิบัติงานมากที่สุด: ', b(hiT.province), ' ' + (isVac ? pct(hiT.vac_rate) : fmt(hiT.hc) + ' คน')); }
       li('อีก 5 ปีงบ (' + RET5(S.asof) + ') จะเกษียณ ', b(fmt(K.retire5)), ' คน หรือ ' + pct(K.retire5_rate) + ' ของผู้ครอง');
       if (K.leave) li('ลาศึกษาอยู่ ', b(fmt(K.leave)), ' คน ครองตำแหน่งแต่ยังไม่ได้ปฏิบัติงาน');
-    }
+    } else if (ks === 'ok') ins.append(el('li', null, 'ไม่มีข้อมูลในตัวกรองนี้'));
 
     // charts
     const F = rowsOf(c.facet).filter((r) => ok(r) && r.ptype === S.ptype);
@@ -1600,7 +1627,8 @@ dash.calc('line_delta', {
         const sn = d3.sum(small, (d) => d.n), tot = d3.sum(items, (d) => d.n) || 1;
         if (sn > 0) { if (small.length > 1) big.push({ key: 'อื่น ๆ', n: sn, c: '#CBD5E1' }); else big.push(...small); }
         shareBars(b2, big.map((d) => ({ key: d.key, n: d.n, c: UTYPES.includes(d.key) ? C(UTYPES.indexOf(d.key)) : OTHER })), { sel: S.utype === ALL ? null : S.utype, onPick: (k) => { if (k !== 'อื่น ๆ') dash.setParams({ utype: S.utype === k ? ALL : k, unit: '' }); } }); }],
-      ['ch-topvac', c.line, (b2) => hbars(b2, L.filter((r) => (isVac ? r.vacant : r.cross) > 0).sort((a, b3) => (isVac ? b3.vacant - a.vacant : b3.cross - a.cross)).slice(0, 8).map((r) => ({ key: r.line.length > 30 ? r.line.slice(0, 29) + '…' : r.line, n: isVac ? r.vacant : r.cross, dim: lineSel && lineSel !== r.line, onClick: () => pickLine(r.line) })), isVac ? MC.vacant : MC.cross, isVac ? ' อัตรา' : ' คน', '')],
+      ['ch-topvac', c.line, (b2) => { const it = L.filter((r) => (isVac ? r.vacant : r.cross) > 0).sort((a, b3) => (isVac ? b3.vacant - a.vacant : b3.cross - a.cross)).slice(0, 8).map((r) => ({ key: r.line.length > 30 ? r.line.slice(0, 29) + '…' : r.line, n: isVac ? r.vacant : r.cross, c: lineC(r.line), line: r.line, bold: lineSel === r.line, onClick: () => pickLine(r.line) }));
+        hbars(b2, it, null, isVac ? ' อัตรา' : ' คน', ''); lineLeg(b2, it.map((d) => d.line)); }],
       ['ch-ptype', c.facet, (b2) => { const all = rowsOf(c.facet).filter((r) => ok(r) && r.dim === 'pos' && r.key === 'มีคนครอง' && r.ptype !== ALL && (S.ptype === ALL || r.ptype === S.ptype));
         donutOut(b2, PTYPES.map((t, i) => ({ key: t, n: d3.sum(all.filter((r) => r.ptype === t), (r) => r.n), c: C(i) })).filter((d) => d.n)); }],
       ['ch-emp', c.facet, (b2) => { const all = rowsOf(c.facet).filter((r) => ok(r) && r.dim === 'pos' && r.key === 'มีคนครอง' && r.ptype !== ALL);
@@ -1628,7 +1656,7 @@ dash.calc('line_delta', {
     document.querySelector('#tb th[data-field=vacant]').hidden = !isVac;
     const tbl = document.getElementById('tb'); tbl.setAttribute('data-source', c.line); tbl.setAttribute('data-row-key', ['asof', 'src', ...c.keys.map((x) => x[0]), 'ptype', 'line'].join(','));
     if (st(c.line) === 'ok' && visible('tb')) {
-      if (tab === 'retire' && sortS.k === 'filled') sortS.k = 'retire5';
+      if (!isVac && sortS.k === 'vacant') { sortS.k = tab === 'retire' ? 'retire5' : 'filled'; sortS.d = -1; } // คอลัมน์ว่างซ่อนอยู่
       const term = q.value.trim();
       const LL = L.filter((r) => (r.filled || r.vacant) && (!term || r.line.includes(term)));
       const mx = { filled: d3.max(LL, (r) => r.filled) || 1, vacant: d3.max(LL, (r) => r.vacant) || 1, cross: d3.max(LL, (r) => r.cross) || 1, retire5: d3.max(LL, (r) => r.retire5) || 1 };
@@ -1636,7 +1664,8 @@ dash.calc('line_delta', {
       LL.forEach((r) => {
         const tr = el('tr'); tr.dataset.key = [r.asof, r.src, ...c.keys.map((x) => r[x[0]]), r.ptype, r.line].map(encodeURIComponent).join(',');
         tr.style.cursor = 'pointer'; if (r.line === lineSel) tr.className = 'sel'; tr.addEventListener('click', () => pickLine(r.line));
-        tr.append(el('td', null, r.line), cell(r.filled, r.filled / mx.filled, MC.filled));
+        const nm = el('td'), dot = sw(lineC(r.line)); dot.className = 'ldot'; nm.append(dot, r.line);
+        tr.append(nm, cell(r.filled, r.filled / mx.filled, MC.filled));
         if (isVac) tr.append(cell(r.vacant, r.vacant / mx.vacant, MC.vacant));
         tr.append(el('td', null, fmt(r.leave)), cell(r.cross, r.cross / mx.cross, MC.cross), cell(r.retire5, r.retire5 / mx.retire5, MC.retire5));
         tb.append(tr);
@@ -1769,7 +1798,7 @@ dash.calc('line_delta', {
 
   // initial tab (from link)
   const start = (location.hash || '').slice(1).split('&')[0].replace('tab-', '');
-  tab = tabs.some((b) => b.dataset.tab === start) ? start : 'overview';
+  { const t0 = tabs.some((b) => b.dataset.tab === start) ? start : 'overview'; sortForTab(t0); tab = t0; }
   tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab))); document.getElementById('grid').classList.add('tab-' + tab);
   document.querySelectorAll('#grid > .hx-card').forEach((cd) => { cd.hidden = !(cd.dataset.tabs || '').split(' ').includes(tab); });
   const dimGrad = new Map(); let dimN = 0;
@@ -1955,6 +1984,8 @@ dash.calc('line_delta', {
     tb.replaceChildren(cmpHead('สาขาหลัก'), body);
   }
   dash.onData(() => { draw(); drawDoc(P()); drawCmp(P()); });
+  // กราฟวาดตามความกว้างตอนนั้น จึงวาดใหม่เมื่อความกว้างหน้าต่างเปลี่ยน (ความสูงเปลี่ยนตอนเลื่อนบนมือถือ ไม่ต้องวาด)
+  let winW = innerWidth, winT; addEventListener('resize', () => { if (innerWidth === winW) return; winW = innerWidth; clearTimeout(winT); winT = setTimeout(() => { draw(); drawDoc(P()); drawCmp(P()); }, 150); });
 })();
 </script>
 </div>
